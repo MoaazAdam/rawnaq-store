@@ -1,0 +1,709 @@
+"use client";
+
+import { useState } from "react";
+import {
+  X,
+  Upload,
+  Plus,
+  Trash2,
+  Loader2,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
+import type { ProductDTO, ColorSwatch } from "@/lib/products";
+import { toEnglishSlugBase } from "@/lib/slug";
+import {
+  CATEGORY_SUGGESTIONS,
+  DEPARTMENTS,
+  SIZING_SYSTEMS,
+  type DepartmentKey,
+  type SizingTypeKey,
+} from "@/lib/constants";
+import { useToast } from "@/components/providers/AppProviders";
+
+interface ProductFormModalProps {
+  initialProduct: ProductDTO | null;
+  recentCategoriesByDepartment: Record<string, string[]>;
+  onClose: () => void;
+  onSaved: (product: ProductDTO, isEdit: boolean) => void;
+}
+
+export function ProductFormModal({
+  initialProduct,
+  recentCategoriesByDepartment,
+  onClose,
+  onSaved,
+}: ProductFormModalProps) {
+  const { showToast } = useToast();
+  const isEdit = Boolean(initialProduct);
+
+  const [title, setTitle] = useState(initialProduct?.title || "");
+  const [description, setDescription] = useState(initialProduct?.description || "");
+  const [price, setPrice] = useState(initialProduct ? String(initialProduct.price) : "");
+  const [department, setDepartment] = useState<DepartmentKey>(
+    (initialProduct?.department as DepartmentKey) || "MEN"
+  );
+  const [categoryType, setCategoryType] = useState(initialProduct?.categoryType || "");
+  const [inStock, setInStock] = useState(initialProduct ? initialProduct.inStock : true);
+  const [maxOrderQuantity, setMaxOrderQuantity] = useState(
+    initialProduct ? String(initialProduct.maxOrderQuantity) : "5"
+  );
+  const [sizingType, setSizingType] = useState<SizingTypeKey>(
+    (initialProduct?.sizingType as SizingTypeKey) || "LETTERS"
+  );
+  const [sizes, setSizes] = useState<string[]>(
+    initialProduct?.sizes || ["M", "L", "XL"]
+  );
+  const [perSizePricing, setPerSizePricing] = useState<boolean>(
+    Boolean(initialProduct && Object.keys(initialProduct.sizePrices || {}).length > 0)
+  );
+  const [sizePrices, setSizePrices] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    if (initialProduct?.sizePrices) {
+      for (const [k, v] of Object.entries(initialProduct.sizePrices)) {
+        map[k] = String(v);
+      }
+    }
+    return map;
+  });
+  const [customSizeInput, setCustomSizeInput] = useState("");
+
+  const [images, setImages] = useState<Array<{ url: string; alt: string; color: string }>>(() => {
+    if (!initialProduct) return [];
+    const fallbackSingleColor =
+      initialProduct.images.length === 1 &&
+      initialProduct.colors.length === 1 &&
+      !initialProduct.colors[0].imageUrl
+        ? initialProduct.colors[0].name
+        : "";
+    return initialProduct.images.map((i) => {
+      const matched = initialProduct.colors.find((c) => c.imageUrl === i.url);
+      return {
+        url: i.url,
+        alt: i.alt,
+        color: matched?.name || fallbackSingleColor,
+      };
+    });
+  });
+  const [standaloneColors, setStandaloneColors] = useState<string[]>(() => {
+    if (!initialProduct) return [];
+    const linkedImageUrls = new Set(initialProduct.images.map((i) => i.url));
+    const singleFallback =
+      initialProduct.images.length === 1 &&
+      initialProduct.colors.length === 1 &&
+      !initialProduct.colors[0].imageUrl;
+    if (singleFallback) return [];
+    return initialProduct.colors
+      .filter((c) => !c.imageUrl || !linkedImageUrls.has(c.imageUrl))
+      .map((c) => c.name);
+  });
+  const [newColorName, setNewColorName] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeSizingDef =
+    SIZING_SYSTEMS.find((s) => s.key === sizingType) || SIZING_SYSTEMS[0];
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    setUploading(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      Array.from(fileList).forEach((f) => formData.append("files", f));
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "فشل رفع الصور");
+        return;
+      }
+      const added = (data.files as Array<{ url: string }>).map((f) => ({
+        url: f.url,
+        alt: title || "صورة منتج",
+        color: "",
+      }));
+      setImages((prev) => [...prev, ...added]);
+      showToast("تم رفع الصور بنجاح", "success");
+    } catch {
+      setError("حدث خطأ أثناء رفع الصور");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const togglePresetSize = (size: string) => {
+    setSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
+  };
+
+  const addCustomSize = () => {
+    const cleaned = customSizeInput.trim();
+    if (!cleaned) return;
+    if (!sizes.includes(cleaned)) {
+      setSizes((prev) => [...prev, cleaned]);
+    }
+    setCustomSizeInput("");
+  };
+
+  const addStandaloneColor = () => {
+    const cleaned = newColorName.trim();
+    if (!cleaned) return;
+    const alreadyInImages = images.some((img) => img.color.trim() === cleaned);
+    if (alreadyInImages || standaloneColors.includes(cleaned)) {
+      showToast("هذا اللون مضاف بالفعل", "error");
+      return;
+    }
+    setStandaloneColors((prev) => [...prev, cleaned]);
+    setNewColorName("");
+  };
+
+  const moveImage = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= images.length) return;
+    const copy = [...images];
+    const [item] = copy.splice(idx, 1);
+    copy.splice(target, 0, item);
+    setImages(copy);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (images.length === 0) {
+      setError("يرجى رفع صورة واحدة على الأقل للمنتج.");
+      return;
+    }
+
+    const combinedColors: ColorSwatch[] = [];
+    const seenColorNames = new Set<string>();
+    for (const img of images) {
+      const cName = img.color.trim();
+      if (cName && !seenColorNames.has(cName)) {
+        seenColorNames.add(cName);
+        combinedColors.push({ name: cName, imageUrl: img.url });
+      }
+    }
+    for (const cName of standaloneColors) {
+      const trimmed = cName.trim();
+      if (trimmed && !seenColorNames.has(trimmed)) {
+        seenColorNames.add(trimmed);
+        combinedColors.push({ name: trimmed });
+      }
+    }
+
+    const usePerSize = perSizePricing && sizes.length > 0;
+    const parsedSizePrices: Record<string, number> = {};
+    let computedPrice = Number(price);
+
+    if (usePerSize) {
+      for (const s of sizes) {
+        const val = Number(sizePrices[s] ?? price);
+        if (!Number.isInteger(val) || val < 1) {
+          setError(`يرجى إدخال سعر صحيح للمقاس (${s}).`);
+          return;
+        }
+        parsedSizePrices[s] = val;
+      }
+      computedPrice = Math.min(...Object.values(parsedSizePrices));
+    } else if (!Number.isInteger(computedPrice) || computedPrice < 1) {
+      setError("يرجى إدخال سعر صحيح للمنتج.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const endpoint = isEdit
+        ? `/api/admin/products/${initialProduct!.id}`
+        : "/api/admin/products";
+      const method = isEdit ? "PATCH" : "POST";
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          description,
+          price: computedPrice,
+          department,
+          categoryType,
+          inStock,
+          maxOrderQuantity: Number(maxOrderQuantity) || 5,
+          sizingType,
+          sizes,
+          sizePrices: usePerSize ? parsedSizePrices : {},
+          colors: combinedColors,
+          images: images.map((img) => ({ url: img.url, alt: img.alt })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "تعذر حفظ المنتج");
+        return;
+      }
+
+      showToast(isEdit ? "تم تحديث المنتج بنجاح" : "تمت إضافة المنتج بنجاح", "success");
+      onSaved(data.product, isEdit);
+    } catch {
+      setError("حدث خطأ أثناء الحفظ");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-5">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+          <h2 className="text-lg font-extrabold text-[var(--fg)]">
+            {isEdit ? "تعديل بيانات المنتج" : "إضافة منتج جديد"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)]"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-200">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Basic Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 space-y-1.5">
+              <label className="block text-xs font-bold text-[var(--fg)]">اسم المنتج</label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="مثال: عباية كريب فاخرة بتطريز هادئ"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              />
+              <p className="text-[11px] text-[var(--fg-muted)] flex flex-wrap items-center gap-1.5">
+                <span>رابط المنتج بالإنجليزية:</span>
+                <code
+                  dir="ltr"
+                  className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[var(--accent)]"
+                >
+                  {isEdit && initialProduct && !/[^\x00-\x7F]/.test(initialProduct.slug)
+                    ? `/products/${initialProduct.slug}`
+                    : `/products/${toEnglishSlugBase(title) || "item"}`}
+                </code>
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-[var(--fg)]">القسم</label>
+              <select
+                value={department}
+                onChange={(e) => setDepartment(e.target.value as DepartmentKey)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              >
+                {DEPARTMENTS.map((d) => (
+                  <option key={d.key} value={d.key}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-[var(--fg)]">نوع المنتج</label>
+              <input
+                type="text"
+                required
+                value={categoryType}
+                onChange={(e) => setCategoryType(e.target.value)}
+                placeholder="مثال: عباية، بنطلون، أطقم مفروشات"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              />
+              <div className="flex flex-wrap gap-1 pt-1">
+                {(recentCategoriesByDepartment[department] || CATEGORY_SUGGESTIONS[department] || []).map((sug) => (
+                  <button
+                    key={sug}
+                    type="button"
+                    onClick={() => setCategoryType(sug)}
+                    className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  >
+                    {sug}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                الحد الأقصى للكمية في الطلب الواحد
+              </label>
+              <input
+                type="number"
+                required
+                min={1}
+                max={50}
+                value={maxOrderQuantity}
+                onChange={(e) => setMaxOrderQuantity(e.target.value)}
+                placeholder="5"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              />
+            </div>
+
+            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
+              <input
+                id="inStockCheck"
+                type="checkbox"
+                checked={inStock}
+                onChange={(e) => setInStock(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              <label htmlFor="inStockCheck" className="text-sm font-bold text-[var(--fg)]">
+                متوفر للطلب حالياً (متوفر / غير متوفر)
+              </label>
+            </div>
+
+            <div className="sm:col-span-2 space-y-1.5">
+              <label className="block text-xs font-bold text-[var(--fg)]">وصف المنتج</label>
+              <textarea
+                rows={3}
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="الخامة، التفاصيل، طريقة العناية، ومميزات القطعة..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              />
+            </div>
+          </div>
+
+          {/* Dynamic Sizing System */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[var(--fg)]">نظام المقاسات</label>
+              <select
+                value={sizingType}
+                onChange={(e) => {
+                  const nextType = e.target.value as SizingTypeKey;
+                  setSizingType(nextType);
+                  const found = SIZING_SYSTEMS.find((s) => s.key === nextType);
+                  if (found && found.presets.length > 0 && !isEdit) {
+                    setSizes([...found.presets.slice(0, 4)]);
+                  }
+                }}
+                className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--fg)]"
+              >
+                {SIZING_SYSTEMS.map((sys) => (
+                  <option key={sys.key} value={sys.key}>
+                    {sys.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {activeSizingDef.presets.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeSizingDef.presets.map((preset) => {
+                  const active = sizes.includes(preset);
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => togglePresetSize(preset)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                          : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)]"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={customSizeInput}
+                onChange={(e) => setCustomSizeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCustomSize();
+                  }
+                }}
+                placeholder="أضف مقاساً مخصصاً (مثلاً: 240×260 سم أو 4XL)"
+                className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--fg)]"
+              />
+              <button
+                type="button"
+                onClick={addCustomSize}
+                className="inline-flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>إضافة</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {sizes.length === 0 && (
+                <span className="text-[11px] text-[var(--fg-muted)]">
+                  لا توجد مقاسات مضافة (سيتم عرض المنتج بدون مقاس).
+                </span>
+              )}
+              {sizes.map((s) => (
+                <span
+                  key={s}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 px-2.5 py-1 text-xs font-bold text-[var(--fg)]"
+                >
+                  <span>{s}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSizes((prev) => prev.filter((item) => item !== s))}
+                    className="text-rose-500 hover:text-rose-700"
+                    aria-label={`حذف مقاس ${s}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Price Section (placed after Sizes, supports per-size pricing) */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[var(--fg)]">السعر (ج.م)</label>
+              {sizes.length > 0 && (
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--fg)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={perSizePricing}
+                    onChange={(e) => setPerSizePricing(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>كل مقاس بسعر</span>
+                </label>
+              )}
+            </div>
+
+            {perSizePricing && sizes.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {sizes.map((s) => (
+                  <div key={s} className="space-y-1">
+                    <label className="block text-[11px] font-bold text-[var(--fg-muted)]">
+                      سعر مقاس {s} (ج.م)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={sizePrices[s] ?? price}
+                      onChange={(e) =>
+                        setSizePrices((prev) => ({ ...prev, [s]: e.target.value }))
+                      }
+                      placeholder="450"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--fg)]"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <input
+                type="number"
+                required
+                min={1}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="450"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+              />
+            )}
+          </div>
+
+          {/* Multi-Image & Colors Upload */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[var(--fg)]">
+                صور وألوان المنتج ({images.length})
+              </label>
+              <label className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] cursor-pointer hover:opacity-90">
+                {uploading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
+                <span>{uploading ? "جاري الرفع..." : "رفع صور من الجهاز"}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  multiple
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  disabled={uploading}
+                />
+              </label>
+            </div>
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {images.map((img, idx) => (
+                  <div
+                    key={`${img.url}-${idx}`}
+                    className="relative rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden"
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.alt}
+                      className="h-28 w-full object-cover"
+                    />
+                    {idx === 0 && (
+                      <span className="absolute top-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">
+                        رئيسية
+                      </span>
+                    )}
+                    <div className="p-1.5 border-t border-[var(--border)] bg-[var(--bg)]">
+                      <input
+                        type="text"
+                        value={img.color}
+                        onChange={(e) =>
+                          setImages((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, color: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="لون الصورة (اختياري)"
+                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--fg)]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 bg-[var(--bg-elevated)]">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveImage(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-1 text-[var(--fg-muted)] hover:text-[var(--fg)] disabled:opacity-30"
+                          title="تقديم"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveImage(idx, 1)}
+                          disabled={idx === images.length - 1}
+                          className="p-1 text-[var(--fg-muted)] hover:text-[var(--fg)] disabled:opacity-30"
+                          title="تأخير"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setImages((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="p-1 text-rose-500 hover:text-rose-700"
+                        title="إزالة الصورة"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Standalone Colors Builder (under صور وألوان المنتج) */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                ألوان إضافية بدون صورة (اختياري)
+              </label>
+              <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">
+                يمكنك كتابة لون كل صورة أسفلها مباشرة، أو إضافة ألوان هنا بدون ربطها بصورة.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={newColorName}
+                onChange={(e) => setNewColorName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addStandaloneColor();
+                  }
+                }}
+                placeholder="اسم اللون (مثلاً: كحلي)"
+                className="flex-1 min-w-40 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--fg)]"
+              />
+              <button
+                type="button"
+                onClick={addStandaloneColor}
+                className="inline-flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>إضافة لون</span>
+              </button>
+            </div>
+
+            {standaloneColors.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {standaloneColors.map((name) => (
+                  <span
+                    key={name}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold"
+                  >
+                    <span>{name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStandaloneColors((prev) => prev.filter((item) => item !== name))
+                      }
+                      className="text-rose-500"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              disabled={saving || uploading}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60"
+            >
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{isEdit ? "حفظ التعديلات" : "إضافة المنتج"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

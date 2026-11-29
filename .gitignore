@@ -1,0 +1,25 @@
+# Dependencies & build
+node_modules/
+.next/
+out/
+dist/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# SQLite database files
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
+
+# Runtime uploaded product images (keep folder tracked, ignore runtime uploads)
+storage/uploads/products/
+!storage/uploads/products/.gitkeep
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
