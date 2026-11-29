@@ -104,7 +104,9 @@ export function AdminShell({
 
         <div className="hidden lg:block space-y-3 border-t border-[var(--border)] pt-4">
           <div className="text-xs space-y-0.5">
-            <div className="font-bold text-[var(--fg)]">{adminName}</div>
+            <div className="font-bold text-[var(--fg)]">
+              {!isAdminRtl && adminName.includes("تجريبي") ? "Rawnaq Demo Admin" : adminName}
+            </div>
             <div className="text-[var(--fg-muted)] truncate" dir="ltr">
               {adminEmail}
             </div>

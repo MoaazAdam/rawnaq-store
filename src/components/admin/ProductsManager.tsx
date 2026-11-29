@@ -232,7 +232,8 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                     </td>
 
                     <td className="p-4 font-bold text-[var(--fg)]">
-                      {product.price.toLocaleString("ar-EG")} {storeConfig.currencyLabel}
+                      {product.price.toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}{" "}
+                      {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                     </td>
 
                     <td className="p-4">
@@ -260,7 +261,11 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                         }`}
                       >
                         <Power className="w-3 h-3" />
-                        <span>{product.inStock ? "متوفر" : "غير متوفر"}</span>
+                        <span>
+                          {product.inStock
+                            ? isAdminRtl ? "متوفر" : "In Stock"
+                            : isAdminRtl ? "غير متوفر" : "Out of Stock"}
+                        </span>
                       </button>
                     </td>
 
@@ -273,7 +278,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                             setModalOpen(true);
                           }}
                           className="rounded-lg border border-[var(--border)] p-2 text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-                          title="تعديل"
+                          title={isAdminRtl ? "تعديل" : "Edit"}
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -281,7 +286,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                           type="button"
                           onClick={() => setConfirmDelete(product)}
                           className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20"
-                          title="حذف نهائي"
+                          title={isAdminRtl ? "حذف نهائي" : "Permanent Delete"}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -318,12 +323,24 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
           <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">تأكيد الحذف النهائي</h3>
+              <h3 className="text-lg font-extrabold">
+                {isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm Permanent Delete"}
+              </h3>
             </div>
             <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              هل أنت متأكد من حذف المنتج{" "}
-              <strong className="text-[var(--fg)]">&quot;{confirmDelete.title}&quot;</strong> نهائياً؟
-              سيتم مسح المنتج وجميع ملفات صوره من الخادم ولا يمكن التراجع عن هذا الإجراء.
+              {isAdminRtl ? (
+                <>
+                  هل أنت متأكد من حذف المنتج{" "}
+                  <strong className="text-[var(--fg)]">&quot;{confirmDelete.title}&quot;</strong> نهائياً؟
+                  سيتم مسح المنتج وجميع ملفات صوره من الخادم ولا يمكن التراجع عن هذا الإجراء.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to permanently delete{" "}
+                  <strong className="text-[var(--fg)]">&quot;{confirmDelete.title}&quot;</strong>?
+                  The product and all its images will be removed from storage and cannot be recovered.
+                </>
+              )}
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
@@ -331,7 +348,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                 onClick={() => setConfirmDelete(null)}
                 className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
               >
-                إلغاء
+                {isAdminRtl ? "إلغاء" : "Cancel"}
               </button>
               <button
                 type="button"
@@ -340,7 +357,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                 className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {busyId === confirmDelete.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>حذف نهائي</span>
+                <span>{isAdminRtl ? "حذف نهائي" : "Delete Forever"}</span>
               </button>
             </div>
           </div>

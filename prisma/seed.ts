@@ -5,11 +5,8 @@ if (typeof process.loadEnvFile === "function") {
     // .env optional if environment variables are already set
   }
 }
-import fs from "node:fs/promises";
-import path from "node:path";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
-import { getStorageAdapter } from "../src/lib/storage";
 
 const prisma = new PrismaClient();
 
@@ -31,109 +28,121 @@ interface SeedProductDef {
 const SEED_PRODUCTS: SeedProductDef[] = [
   {
     slug: "mens-egyptian-cotton-shirt-classic",
-    title: "قميص رجالي قطن مصري فاخر - أبيض كلاسيك",
+    title: "Men's Luxury Egyptian Cotton Shirt - Classic White",
     description:
-      "قميص رجالي أنيق مصنوع من أجود خامات القطن المصري الخالص بملمس ناعم وتهوية مثالية للاستخدام اليومي والمناسبات الرسمية.",
+      "Tailored men's dress shirt crafted from 100% long-staple Egyptian cotton with a breathable, crisp finish for formal and everyday wear.",
     price: 580,
     department: "MEN",
-    categoryType: "قميص",
+    categoryType: "Shirt",
     inStock: true,
     sizingType: "LETTERS",
     sizes: ["M", "L", "XL", "XXL"],
     colors: [
-      { name: "أبيض ناصع", hex: "#F5F5F4" },
-      { name: "أزرق سماوي", hex: "#60A5FA" },
-      { name: "كحلي", hex: "#1E293B" },
+      { name: "Pure White", hex: "#F5F5F4" },
+      { name: "Sky Blue", hex: "#60A5FA" },
+      { name: "Navy", hex: "#1E293B" },
     ],
-    imageUrls: ["/demo-products/mens-cotton-shirt.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990631/tasaheel/seed/6d9a2aa0-3d80-41cb-9f90-9a62426c16b2.jpg",
+    ],
   },
   {
     slug: "mens-gabardine-chino-pants",
-    title: "بنطلون جبردين رجالي سليم فيت - بيج رملي",
+    title: "Men's Slim-Fit Gabardine Chino Trousers - Sand",
     description:
-      "بنطلون جبردين عالي المرونة بقصة متوازنة تجمع بين الراحة والأناقة، مناسب للعمل والخروجات المسائية.",
+      "Stretch-comfort gabardine chino trousers with balanced tailoring, ideal for office days and evening outings.",
     price: 650,
     department: "MEN",
-    categoryType: "بنطلون",
+    categoryType: "Trousers",
     inStock: true,
     sizingType: "NUMERIC",
     sizes: ["30", "32", "34", "36", "38"],
     colors: [
-      { name: "بيج رملي", hex: "#D6C5A9" },
-      { name: "كحلي داكن", hex: "#1E293B" },
-      { name: "رمادي فحمي", hex: "#3F3F46" },
+      { name: "Sand Beige", hex: "#D6C5A9" },
+      { name: "Dark Navy", hex: "#1E293B" },
+      { name: "Charcoal Gray", hex: "#3F3F46" },
     ],
-    imageUrls: ["/demo-products/mens-chino-trousers.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990646/tasaheel/seed/22bf53d5-7977-4554-ae81-49f112baafa5.jpg",
+    ],
   },
   {
     slug: "womens-luxury-crepe-abaya",
-    title: "عباية كريب فاخرة بتطريز برونزي هادئ",
+    title: "Women's Luxury Crepe Abaya with Bronze Embroidery",
     description:
-      "عباية نسائية راقية من قماش الكريب الملكي الفاخر بلون شامبين دافئ مع تطريز يدوي ناعم على الأكمام، مثالية للمناسبات والاستقبال.",
+      "Elegant modest abaya crafted from royal crepe fabric in warm champagne-taupe with delicate bronze cuff embroidery.",
     price: 1250,
     department: "WOMEN",
-    categoryType: "عباية",
+    categoryType: "Abaya",
     inStock: true,
     sizingType: "LETTERS",
     sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "شامبين دافئ", hex: "#D6C5A9" },
-      { name: "أسود فاحم", hex: "#18181B" },
+      { name: "Warm Champagne", hex: "#D6C5A9" },
+      { name: "Jet Black", hex: "#18181B" },
     ],
-    imageUrls: ["/demo-products/womens-crepe-abaya.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990649/tasaheel/seed/4271f42d-1591-4a38-a2cb-97f8a6cebd92.jpg",
+    ],
   },
   {
     slug: "kids-cotton-two-piece-set",
-    title: "طقم أطفال قطني مريح قطعتين (زيتي × بيج)",
+    title: "Kids' Soft 2-Piece Cotton Outfit (Olive & Beige)",
     description:
-      "طقم أطفال عملي ولطيف مكون من سويت شيرت قطن ناعم وبنطلون مريح، لطيف على بشرة الأطفال ومناسب للحركة اليومية.",
+      "Comfortable two-piece cotton set featuring an olive crewneck sweatshirt and relaxed beige joggers, gentle on kids' skin.",
     price: 460,
     department: "KIDS",
-    categoryType: "طقم أطفال",
+    categoryType: "Kids Set",
     inStock: true,
     sizingType: "SMALL_NUMERIC",
     sizes: ["1", "2", "3", "4"],
     sizePrices: { "1": 420, "2": 440, "3": 460, "4": 480 },
     colors: [
-      { name: "زيتي × بيج", hex: "#556B2F" },
-      { name: "سماوي × رمادي", hex: "#60A5FA" },
+      { name: "Olive & Beige", hex: "#556B2F" },
+      { name: "Sky Blue & Gray", hex: "#60A5FA" },
     ],
-    imageUrls: ["/demo-products/kids-cotton-set.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990653/tasaheel/seed/860e3318-249c-4113-9bcc-193230342c4d.jpg",
+    ],
   },
   {
     slug: "luxury-hotel-duvet-quilt",
-    title: "طقم لحاف فندقي قطن ساتان 6 قطع",
+    title: "Luxury Hotel Cotton Sateen Duvet Set (6 Pieces)",
     description:
-      "طقم مفروشات فندقي فاخر مصنوع من القطن المصري بنسبة 100% مع تطريز برونزي أنيق، يمنح غرفة النوم لمسة فندقية راقية.",
+      "Hotel-grade 100% Egyptian cotton sateen bedding set with subtle bronze border embroidery for a refined bedroom aesthetic.",
     price: 2450,
     department: "FURNISHINGS",
-    categoryType: "طقم لحاف",
+    categoryType: "Duvet Set",
     inStock: true,
     sizingType: "CUSTOM",
-    sizes: ["سرير كبير 240×260", "سرير أطفال 180×220"],
-    sizePrices: { "سرير كبير 240×260": 2450, "سرير أطفال 180×220": 1850 },
+    sizes: ["King 240×260", "Kids 180×220"],
+    sizePrices: { "King 240×260": 2450, "Kids 180×220": 1850 },
     colors: [
-      { name: "أبيض × برونزي", hex: "#F5F5F4" },
-      { name: "كريمي دافئ", hex: "#EFE6D8" },
+      { name: "White & Bronze", hex: "#F5F5F4" },
+      { name: "Warm Cream", hex: "#EFE6D8" },
     ],
-    imageUrls: ["/demo-products/luxury-hotel-duvet.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990657/tasaheel/seed/5540e239-6ec7-4eeb-9068-fa23b72b5a91.jpg",
+    ],
   },
   {
     slug: "minimalist-everyday-sneakers",
-    title: "سنيكرز كاجوال مريح - جملي دافئ",
+    title: "Minimalist Everyday Casual Sneakers - Warm Camel",
     description:
-      "سنيكرز بتصميم عصري وخامات متينة مع نعل طبي مريح ممتص للصدمات، مثالي للمشي الطويل والاستخدام اليومي.",
+      "Lightweight everyday sneakers with cushioned anatomical soles and durable suede-canvas trim for all-day comfort.",
     price: 890,
     department: "FOOTWEAR",
-    categoryType: "سنيكرز",
+    categoryType: "Sneakers",
     inStock: true,
     sizingType: "NUMERIC",
     sizes: ["40", "41", "42", "43", "44", "45"],
     colors: [
-      { name: "جملي دافئ", hex: "#9B7338" },
-      { name: "أسود × أبيض", hex: "#27272A" },
+      { name: "Warm Camel", hex: "#9B7338" },
+      { name: "Black & White", hex: "#27272A" },
     ],
-    imageUrls: ["/demo-products/casual-brown-sneakers.jpg"],
+    imageUrls: [
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795990658/tasaheel/seed/60f2269b-5967-4ed8-b003-fdd02ec0195e.jpg",
+    ],
   },
 ];
 
@@ -145,7 +154,7 @@ async function seedAdmin() {
     .filter(Boolean);
 
   const seedPassword = process.env.ADMIN_SEED_PASSWORD || "DemoAdmin@2026!";
-  const seedName = process.env.ADMIN_SEED_NAME || "مدير متجر رَونق (تجريبي)";
+  const seedName = process.env.ADMIN_SEED_NAME || "Rawnaq Demo Admin";
   const passwordHash = await bcrypt.hash(seedPassword, 12);
 
   for (const email of allowedEmails) {
@@ -167,43 +176,23 @@ async function seedAdmin() {
   }
 }
 
-async function resolveSeedImageUrl(localPublicPath: string, slug: string): Promise<string> {
-  const driver = (process.env.STORAGE_DRIVER || "local").trim().toLowerCase();
-  if (driver !== "cloudinary") {
-    return localPublicPath;
-  }
-
-  const filePath = path.join(process.cwd(), "public", localPublicPath.replace(/^\//, ""));
-  const buffer = await fs.readFile(filePath);
-  const storage = getStorageAdapter();
-  const uploaded = await storage.saveImage(
-    {
-      buffer,
-      mimeType: "image/jpeg",
-      originalName: `${slug}.jpg`,
-    },
-    "seed"
-  );
-  console.log(`Uploaded to Cloudinary: ${uploaded.url}`);
-  return uploaded.url;
-}
-
 async function seedProducts() {
-  const existingCount = await prisma.product.count();
-  if (existingCount > 0) {
-    console.log(`Skipping product seed (${existingCount} products already exist).`);
-    return;
-  }
-
   for (const item of SEED_PRODUCTS) {
-    const resolvedImages: Array<{ url: string; alt: string; sortOrder: number }> = [];
-    for (let idx = 0; idx < item.imageUrls.length; idx++) {
-      const url = await resolveSeedImageUrl(item.imageUrls[idx], item.slug);
-      resolvedImages.push({
-        url,
-        alt: `${item.title} - صورة ${idx + 1}`,
-        sortOrder: idx,
+    const existing = await prisma.product.findUnique({ where: { slug: item.slug } });
+    if (existing) {
+      await prisma.product.update({
+        where: { id: existing.id },
+        data: {
+          title: item.title,
+          description: item.description,
+          categoryType: item.categoryType,
+          sizesJson: JSON.stringify(item.sizes),
+          sizePricesJson: JSON.stringify(item.sizePrices || {}),
+          colorsJson: JSON.stringify(item.colors),
+        },
       });
+      console.log(`Updated demo product: ${item.title}`);
+      continue;
     }
 
     await prisma.product.create({
@@ -221,7 +210,11 @@ async function seedProducts() {
         colorsJson: JSON.stringify(item.colors),
         isDemo: true,
         images: {
-          create: resolvedImages,
+          create: item.imageUrls.map((url, idx) => ({
+            url,
+            alt: `${item.title} - Image ${idx + 1}`,
+            sortOrder: idx,
+          })),
         },
       },
     });

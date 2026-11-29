@@ -179,7 +179,7 @@ export async function PATCH(request: Request) {
     });
   }
 
-  // Compute new subtotal including any untouched items
+  // Compute new subtotal including any untouched items & build edit history
   const updatedById = new Map(updates.map((u) => [u.itemId, u]));
   let newSubtotal = 0;
   for (const item of order.items) {
@@ -189,6 +189,47 @@ export async function PATCH(request: Request) {
     newSubtotal += price * qty;
   }
   const newTotal = newSubtotal + order.deliveryFee;
+
+  let prevHistory: Array<{
+    editedAt: string;
+    productTitle: string;
+    from: { size: string; color: string; quantity: number };
+    to: { size: string; color: string; quantity: number };
+  }> = [];
+  try {
+    const parsedHistory = JSON.parse(order.editHistoryJson || "[]");
+    if (Array.isArray(parsedHistory)) prevHistory = parsedHistory;
+  } catch {
+    prevHistory = [];
+  }
+
+  const nowIso = new Date().toISOString();
+  const newEntries: typeof prevHistory = [];
+  for (const upd of updates) {
+    const existing = existingItemMap.get(upd.itemId);
+    if (!existing) continue;
+    if (
+      existing.selectedSize !== upd.selectedSize ||
+      existing.selectedColor !== upd.selectedColor ||
+      existing.quantity !== upd.quantity
+    ) {
+      newEntries.push({
+        editedAt: nowIso,
+        productTitle: existing.productTitleSnapshot,
+        from: {
+          size: existing.selectedSize,
+          color: existing.selectedColor,
+          quantity: existing.quantity,
+        },
+        to: {
+          size: upd.selectedSize,
+          color: upd.selectedColor,
+          quantity: upd.quantity,
+        },
+      });
+    }
+  }
+  const nextHistoryJson = JSON.stringify([...newEntries, ...prevHistory]);
 
   await prisma.$transaction(async (tx) => {
     for (const upd of updates) {
@@ -207,6 +248,7 @@ export async function PATCH(request: Request) {
       data: {
         subtotalAmount: newSubtotal,
         totalAmount: newTotal,
+        editHistoryJson: nextHistoryJson,
       },
     });
   });

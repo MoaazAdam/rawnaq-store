@@ -12,14 +12,25 @@ import {
   Ban,
   AlertTriangle,
   Loader2,
+  History,
+  Ruler,
+  Palette,
+  Hash,
 } from "lucide-react";
 import {
   ALL_ORDER_STATUS_MAP,
   DELIVERY_STATUSES,
   PICKUP_STATUSES,
 } from "@/lib/constants";
-import { ORDER_STATUS_LABELS } from "@/lib/i18n";
+import { getCurrencyLabel, ORDER_STATUS_LABELS, translateArea, translateColor } from "@/lib/i18n";
 import { useAdminLocale, useCart, useToast } from "@/components/providers/AppProviders";
+
+export interface OrderEditHistoryEntry {
+  editedAt: string;
+  productTitle: string;
+  from: { size: string; color: string; quantity: number };
+  to: { size: string; color: string; quantity: number };
+}
 
 export interface AdminOrderRow {
   id: string;
@@ -34,6 +45,7 @@ export interface AdminOrderRow {
   deliveryFee: number;
   totalAmount: number;
   status: string;
+  editHistoryJson?: string;
   createdAt: string;
   items: Array<{
     id: string;
@@ -268,13 +280,23 @@ export function OrdersManager({
         </div>
 
         <div className="relative md:w-72">
-          <Search className="w-4 h-4 text-[var(--fg-muted)] absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Search
+            className={`w-4 h-4 text-[var(--fg-muted)] absolute top-1/2 -translate-y-1/2 ${
+              isAdminRtl ? "right-3.5" : "left-3.5"
+            }`}
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث برقم الطلب أو الاسم أو الهاتف..."
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] pr-10 pl-4 py-2 text-sm text-[var(--fg)]"
+            placeholder={
+              isAdminRtl
+                ? "بحث برقم الطلب أو الاسم أو الهاتف..."
+                : "Search by order code, name, or phone..."
+            }
+            className={`w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2 text-sm text-[var(--fg)] ${
+              isAdminRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+            }`}
           />
         </div>
       </div>
@@ -282,7 +304,7 @@ export function OrdersManager({
       {/* Orders List */}
       {filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] py-14 text-center text-sm text-[var(--fg-muted)]">
-          لا توجد طلبات في هذا التصنيف حالياً.
+          {isAdminRtl ? "لا توجد طلبات في هذا التصنيف حالياً." : "No orders in this category yet."}
         </div>
       ) : (
         <div className="space-y-4">
@@ -291,9 +313,18 @@ export function OrdersManager({
               label: order.status,
               badgeClass: "",
             };
+            const statusLabel = ORDER_STATUS_LABELS[order.status]?.[adminLocale] || statusMeta.label;
             const waNumber = order.customerPhone.startsWith("01")
               ? `2${order.customerPhone}`
               : order.customerPhone;
+
+            let editHistory: OrderEditHistoryEntry[] = [];
+            try {
+              const parsed = JSON.parse(order.editHistoryJson || "[]");
+              if (Array.isArray(parsed)) editHistory = parsed;
+            } catch {
+              editHistory = [];
+            }
 
             return (
               <div
@@ -312,15 +343,23 @@ export function OrdersManager({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`}
                       >
-                        {statusMeta.label}
+                        {statusLabel}
                       </span>
+                      {editHistory.length > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                          <History className="w-3 h-3" />
+                          <span>{isAdminRtl ? "تم التعديل" : "Edited"}</span>
+                        </span>
+                      )}
                       {mode === "CANCELLED" && (
                         <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg)]">
-                          {order.orderType === "PICKUP" ? "حجز في المحل" : "طلب توصيل"}
+                          {order.orderType === "PICKUP"
+                            ? isAdminRtl ? "حجز في المحل" : "In-Store Pickup"
+                            : isAdminRtl ? "طلب توصيل" : "Delivery"}
                         </span>
                       )}
                       <span className="text-xs text-[var(--fg-muted)]">
-                        {new Date(order.createdAt).toLocaleString("ar-EG")}
+                        {new Date(order.createdAt).toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}
                       </span>
                     </div>
 
@@ -341,7 +380,7 @@ export function OrdersManager({
                         className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>واتساب</span>
+                        <span>{isAdminRtl ? "واتساب" : "WhatsApp"}</span>
                       </a>
                     </div>
                   </div>
@@ -350,7 +389,7 @@ export function OrdersManager({
                     {mode !== "CANCELLED" ? (
                       <>
                         <label className="text-xs font-semibold text-[var(--fg-muted)]">
-                          تحديث الحالة:
+                          {isAdminRtl ? "تحديث الحالة:" : "Status:"}
                         </label>
                         <select
                           disabled={busyId === order.id}
@@ -360,7 +399,7 @@ export function OrdersManager({
                         >
                           {statuses.map((s) => (
                             <option key={s.key} value={s.key}>
-                              {s.label}
+                              {ORDER_STATUS_LABELS[s.key]?.[adminLocale] || s.label}
                             </option>
                           ))}
                         </select>
@@ -371,7 +410,7 @@ export function OrdersManager({
                           className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
                         >
                           <Ban className="w-3.5 h-3.5" />
-                          <span>إلغاء الطلب</span>
+                          <span>{isAdminRtl ? "إلغاء الطلب" : "Cancel Order"}</span>
                         </button>
                       </>
                     ) : (
@@ -382,7 +421,7 @@ export function OrdersManager({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>حذف نهائي</span>
+                        <span>{isAdminRtl ? "حذف نهائي" : "Delete Forever"}</span>
                       </button>
                     )}
                   </div>
@@ -392,7 +431,9 @@ export function OrdersManager({
                   <div className="flex items-start gap-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] p-3 text-xs">
                     <MapPin className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
                     <div>
-                      <strong className="text-[var(--fg)]">{order.deliveryArea}</strong>
+                      <strong className="text-[var(--fg)]">
+                        {translateArea(order.deliveryArea, adminLocale)}
+                      </strong>
                       <span className="mx-1.5">—</span>
                       <span className="text-[var(--fg-muted)]">{order.deliveryAddress}</span>
                     </div>
@@ -401,47 +442,116 @@ export function OrdersManager({
 
                 {order.notes && (
                   <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-                    ملاحظة العميل: {order.notes}
+                    {isAdminRtl ? "ملاحظة العميل:" : "Customer Note:"} {order.notes}
                   </div>
                 )}
 
+                {/* Order Items with 3 Separate Visual Cards (Size, Color, Qty) */}
                 <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg)]">
                   {order.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 text-xs"
                     >
-                      <div>
-                        <span className="font-bold text-[var(--fg)]">
+                      <div className="space-y-2">
+                        <div className="font-bold text-sm text-[var(--fg)]">
                           {item.productTitleSnapshot}
-                        </span>
-                        <span className="text-[var(--fg-muted)] mr-2">
-                          ({item.selectedSize ? `المقاس: ${item.selectedSize} • ` : ""}
-                          اللون: {item.selectedColor} • الكمية: {item.quantity})
-                        </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {item.selectedSize && (
+                            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 shadow-2xs">
+                              <Ruler className="w-3.5 h-3.5 text-[var(--accent)]" />
+                              <span className="text-[11px] text-[var(--fg-muted)]">
+                                {isAdminRtl ? "المقاس:" : "Size:"}
+                              </span>
+                              <span className="font-bold text-[var(--fg)]">{item.selectedSize}</span>
+                            </div>
+                          )}
+                          {item.selectedColor && (
+                            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 shadow-2xs">
+                              <Palette className="w-3.5 h-3.5 text-[var(--accent)]" />
+                              <span className="text-[11px] text-[var(--fg-muted)]">
+                                {isAdminRtl ? "اللون:" : "Color:"}
+                              </span>
+                              <span className="font-bold text-[var(--fg)]">
+                                {translateColor(item.selectedColor, adminLocale)}
+                              </span>
+                            </div>
+                          )}
+                          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 shadow-2xs">
+                            <Hash className="w-3.5 h-3.5 text-[var(--accent)]" />
+                            <span className="text-[11px] text-[var(--fg-muted)]">
+                              {isAdminRtl ? "الكمية:" : "Qty:"}
+                            </span>
+                            <span className="font-bold text-[var(--fg)] tabular-nums">
+                              {item.quantity}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <span className="font-bold text-[var(--fg)]">
-                        {(item.unitPriceSnapshot * item.quantity).toLocaleString("ar-EG")}{" "}
-                        {storeConfig.currencyLabel}
+                      <span className="font-extrabold text-sm text-[var(--fg)] shrink-0">
+                        {(item.unitPriceSnapshot * item.quantity).toLocaleString(
+                          isAdminRtl ? "ar-EG" : "en-US"
+                        )}{" "}
+                        {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                       </span>
                     </div>
                   ))}
                 </div>
 
+                {/* Customer Edit History */}
+                {editHistory.length > 0 && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                      <History className="w-3.5 h-3.5" />
+                      <span>
+                        {isAdminRtl ? "سجل تعديلات العميل" : "Customer Edit History"} ({editHistory.length})
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {editHistory.map((entry, idx) => (
+                        <div
+                          key={`${entry.editedAt}-${idx}`}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border)] px-3 py-2 text-[11px]"
+                        >
+                          <div className="space-y-0.5">
+                            <span className="font-bold text-[var(--fg)]">{entry.productTitle}: </span>
+                            <span className="text-[var(--fg-muted)]">
+                              {entry.from.size && `${entry.from.size} / `}
+                              {entry.from.color} × {entry.from.quantity}
+                            </span>
+                            <span className="mx-1.5 font-bold text-[var(--accent)]">→</span>
+                            <span className="font-semibold text-[var(--fg)]">
+                              {entry.to.size && `${entry.to.size} / `}
+                              {entry.to.color} × {entry.to.quantity}
+                            </span>
+                          </div>
+                          <span className="text-[var(--fg-muted)] shrink-0" dir="ltr">
+                            {new Date(entry.editedAt).toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-end gap-4 text-xs">
                   <span className="text-[var(--fg-muted)]">
-                    المنتجات: {order.subtotalAmount.toLocaleString("ar-EG")}{" "}
-                    {storeConfig.currencyLabel}
+                    {isAdminRtl ? "المنتجات:" : "Subtotal:"}{" "}
+                    {order.subtotalAmount.toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}{" "}
+                    {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                   </span>
                   {order.deliveryFee > 0 && (
                     <span className="text-[var(--fg-muted)]">
-                      التوصيل: {order.deliveryFee.toLocaleString("ar-EG")}{" "}
-                      {storeConfig.currencyLabel}
+                      {isAdminRtl ? "التوصيل:" : "Delivery:"}{" "}
+                      {order.deliveryFee.toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}{" "}
+                      {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                     </span>
                   )}
                   <span className="text-sm font-extrabold text-[var(--fg)]">
-                    الإجمالي: {order.totalAmount.toLocaleString("ar-EG")}{" "}
-                    {storeConfig.currencyLabel}
+                    {isAdminRtl ? "الإجمالي:" : "Total:"}{" "}
+                    {order.totalAmount.toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}{" "}
+                    {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                   </span>
                 </div>
               </div>
@@ -456,14 +566,28 @@ export function OrdersManager({
           <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">تأكيد إلغاء الطلب</h3>
+              <h3 className="text-lg font-extrabold">
+                {isAdminRtl ? "تأكيد إلغاء الطلب" : "Confirm Order Cancellation"}
+              </h3>
             </div>
             <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              هل أنت متأكد من إلغاء الطلب{" "}
-              <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                {confirmCancel.referenceCode}
-              </strong>
-              ؟ سيتم نقله إلى قسم <strong>الطلبات الملغية</strong> ولا يمكن التراجع عن ذلك.
+              {isAdminRtl ? (
+                <>
+                  هل أنت متأكد من إلغاء الطلب{" "}
+                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
+                    {confirmCancel.referenceCode}
+                  </strong>
+                  ؟ سيتم نقله إلى قسم <strong>الطلبات الملغية</strong> ولا يمكن التراجع عن ذلك.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to cancel order{" "}
+                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
+                    {confirmCancel.referenceCode}
+                  </strong>
+                  ? It will be moved to <strong>Cancelled Orders</strong> and cannot be restored.
+                </>
+              )}
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
@@ -471,7 +595,7 @@ export function OrdersManager({
                 onClick={() => setConfirmCancel(null)}
                 className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
               >
-                تراجع
+                {isAdminRtl ? "تراجع" : "Back"}
               </button>
               <button
                 type="button"
@@ -480,7 +604,7 @@ export function OrdersManager({
                 className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {busyId === confirmCancel.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>تأكيد الإلغاء</span>
+                <span>{isAdminRtl ? "تأكيد الإلغاء" : "Confirm Cancel"}</span>
               </button>
             </div>
           </div>
@@ -493,14 +617,28 @@ export function OrdersManager({
           <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">تأكيد الحذف النهائي</h3>
+              <h3 className="text-lg font-extrabold">
+                {isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm Permanent Delete"}
+              </h3>
             </div>
             <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              هل أنت متأكد من حذف الطلب الملغي{" "}
-              <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                {confirmDelete.referenceCode}
-              </strong>{" "}
-              نهائياً من قاعدة البيانات؟
+              {isAdminRtl ? (
+                <>
+                  هل أنت متأكد من حذف الطلب الملغي{" "}
+                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
+                    {confirmDelete.referenceCode}
+                  </strong>{" "}
+                  نهائياً من قاعدة البيانات؟
+                </>
+              ) : (
+                <>
+                  Are you sure you want to permanently delete cancelled order{" "}
+                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
+                    {confirmDelete.referenceCode}
+                  </strong>{" "}
+                  from the database?
+                </>
+              )}
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
@@ -508,7 +646,7 @@ export function OrdersManager({
                 onClick={() => setConfirmDelete(null)}
                 className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
               >
-                إلغاء
+                {isAdminRtl ? "إلغاء" : "Cancel"}
               </button>
               <button
                 type="button"
@@ -517,7 +655,7 @@ export function OrdersManager({
                 className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
               >
                 {busyId === confirmDelete.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>حذف نهائي</span>
+                <span>{isAdminRtl ? "حذف نهائي" : "Delete Forever"}</span>
               </button>
             </div>
           </div>

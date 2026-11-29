@@ -19,7 +19,8 @@ import {
   type DepartmentKey,
   type SizingTypeKey,
 } from "@/lib/constants";
-import { useToast } from "@/components/providers/AppProviders";
+import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
+import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
 
 interface ProductFormModalProps {
   initialProduct: ProductDTO | null;
@@ -35,6 +36,7 @@ export function ProductFormModal({
   onSaved,
 }: ProductFormModalProps) {
   const { showToast } = useToast();
+  const { adminLocale, isAdminRtl } = useAdminLocale();
   const isEdit = Boolean(initialProduct);
 
   const [title, setTitle] = useState(initialProduct?.title || "");
@@ -264,7 +266,9 @@ export function ProductFormModal({
       <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-5">
         <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
           <h2 className="text-lg font-extrabold text-[var(--fg)]">
-            {isEdit ? "تعديل بيانات المنتج" : "إضافة منتج جديد"}
+            {isEdit
+              ? isAdminRtl ? "تعديل بيانات المنتج" : "Edit Product"
+              : isAdminRtl ? "إضافة منتج جديد" : "Add New Product"}
           </h2>
           <button
             type="button"
@@ -285,17 +289,20 @@ export function ProductFormModal({
           {/* Basic Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">اسم المنتج</label>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "اسم المنتج (بالإنجليزية)" : "Product Name"}
+              </label>
               <input
                 type="text"
                 required
+                dir="ltr"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="مثال: عباية كريب فاخرة بتطريز هادئ"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+                placeholder="e.g. Men's Luxury Egyptian Cotton Shirt"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-left text-[var(--fg)]"
               />
               <p className="text-[11px] text-[var(--fg-muted)] flex flex-wrap items-center gap-1.5">
-                <span>رابط المنتج بالإنجليزية:</span>
+                <span>{isAdminRtl ? "رابط المنتج:" : "Product URL:"}</span>
                 <code
                   dir="ltr"
                   className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[var(--accent)]"
@@ -308,7 +315,9 @@ export function ProductFormModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">القسم</label>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "القسم" : "Department"}
+              </label>
               <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value as DepartmentKey)}
@@ -316,21 +325,24 @@ export function ProductFormModal({
               >
                 {DEPARTMENTS.map((d) => (
                   <option key={d.key} value={d.key}>
-                    {d.label}
+                    {DEPARTMENT_TRANSLATIONS[d.key]?.[adminLocale]?.label || d.label}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">نوع المنتج</label>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "نوع المنتج (بالإنجليزية)" : "Category Type"}
+              </label>
               <input
                 type="text"
                 required
+                dir="ltr"
                 value={categoryType}
                 onChange={(e) => setCategoryType(e.target.value)}
-                placeholder="مثال: عباية، بنطلون، أطقم مفروشات"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+                placeholder="e.g. Shirt, Trousers, Abaya"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-left text-[var(--fg)]"
               />
               <div className="flex flex-wrap gap-1 pt-1">
                 {(recentCategoriesByDepartment[department] || CATEGORY_SUGGESTIONS[department] || []).map((sug) => (
@@ -348,7 +360,7 @@ export function ProductFormModal({
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-[var(--fg)]">
-                الحد الأقصى للكمية في الطلب الواحد
+                {isAdminRtl ? "الحد الأقصى للكمية في الطلب الواحد" : "Max Order Quantity"}
               </label>
               <input
                 type="number"
@@ -371,12 +383,16 @@ export function ProductFormModal({
                 className="h-4 w-4 accent-[var(--accent)]"
               />
               <label htmlFor="inStockCheck" className="text-sm font-bold text-[var(--fg)]">
-                متوفر للطلب حالياً (متوفر / غير متوفر)
+                {isAdminRtl
+                  ? "متوفر للطلب حالياً (متوفر / غير متوفر)"
+                  : "Available for ordering (In Stock)"}
               </label>
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">وصف المنتج</label>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "وصف المنتج (بالإنجليزية)" : "Product Description"}
+              </label>
               <textarea
                 rows={3}
                 required
@@ -691,7 +707,7 @@ export function ProductFormModal({
               onClick={onClose}
               className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
             >
-              إلغاء
+              <span>{isAdminRtl ? "إلغاء" : "Cancel"}</span>
             </button>
             <button
               type="submit"
@@ -699,7 +715,11 @@ export function ProductFormModal({
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{isEdit ? "حفظ التعديلات" : "إضافة المنتج"}</span>
+              <span>
+                {isEdit
+                  ? isAdminRtl ? "حفظ التعديلات" : "Save Changes"
+                  : isAdminRtl ? "إضافة المنتج" : "Add Product"}
+              </span>
             </button>
           </div>
         </form>
