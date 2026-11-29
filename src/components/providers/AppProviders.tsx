@@ -1,12 +1,12 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { PublicStoreConfig } from "@/lib/config";
-import { LOCALE_COOKIE, UI_STRINGS, type Locale } from "@/lib/i18n";
+import { ADMIN_LOCALE_COOKIE, LOCALE_COOKIE, UI_STRINGS, type Locale } from "@/lib/i18n";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 
-// ---------------- Locale Context ----------------
+// ---------------- Locale Context (Storefront) ----------------
 interface LocaleContextValue {
   locale: Locale;
   isRtl: boolean;
@@ -23,6 +23,23 @@ const LocaleContext = createContext<LocaleContextValue>({
 
 export function useLocale() {
   return useContext(LocaleContext);
+}
+
+// ---------------- Admin Locale Context (Independent) ----------------
+interface AdminLocaleContextValue {
+  adminLocale: Locale;
+  isAdminRtl: boolean;
+  setAdminLocale: (next: Locale) => void;
+}
+
+const AdminLocaleContext = createContext<AdminLocaleContextValue>({
+  adminLocale: "ar",
+  isAdminRtl: true,
+  setAdminLocale: () => undefined,
+});
+
+export function useAdminLocale() {
+  return useContext(AdminLocaleContext);
 }
 
 // ---------------- Toast Context ----------------
@@ -92,13 +109,19 @@ export function AppProviders({
   children,
   storeConfig,
   initialLocale = "ar",
+  initialAdminLocale = "ar",
 }: {
   children: React.ReactNode;
   storeConfig: PublicStoreConfig;
   initialLocale?: Locale;
+  initialAdminLocale?: Locale;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith("/admin");
+
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [adminLocale, setAdminLocaleState] = useState<Locale>(initialAdminLocale);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -113,17 +136,38 @@ export function AppProviders({
         // ignore storage errors
       }
       document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
-      document.documentElement.lang = next;
-      document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+      if (!pathname.startsWith("/admin")) {
+        document.documentElement.lang = next;
+        document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+      }
       router.refresh();
     },
-    [router]
+    [pathname, router]
+  );
+
+  const setAdminLocale = useCallback(
+    (next: Locale) => {
+      setAdminLocaleState(next);
+      try {
+        localStorage.setItem(ADMIN_LOCALE_COOKIE, next);
+      } catch {
+        // ignore storage errors
+      }
+      document.cookie = `${ADMIN_LOCALE_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+      if (pathname.startsWith("/admin")) {
+        document.documentElement.lang = next;
+        document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+      }
+      router.refresh();
+    },
+    [pathname, router]
   );
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-  }, [locale]);
+    const active = isAdminRoute ? adminLocale : locale;
+    document.documentElement.lang = active;
+    document.documentElement.dir = active === "ar" ? "rtl" : "ltr";
+  }, [isAdminRoute, adminLocale, locale]);
 
   // Hydrate cart from localStorage
   useEffect(() => {
@@ -293,9 +337,19 @@ export function AppProviders({
     [locale, setLocale]
   );
 
+  const adminLocaleValue = useMemo<AdminLocaleContextValue>(
+    () => ({
+      adminLocale,
+      isAdminRtl: adminLocale === "ar",
+      setAdminLocale,
+    }),
+    [adminLocale, setAdminLocale]
+  );
+
   return (
     <LocaleContext.Provider value={localeValue}>
-      <ToastContext.Provider value={{ showToast }}>
+      <AdminLocaleContext.Provider value={adminLocaleValue}>
+        <ToastContext.Provider value={{ showToast }}>
         <CartContext.Provider
           value={{
             items,
@@ -345,6 +399,7 @@ export function AppProviders({
           </div>
         </CartContext.Provider>
       </ToastContext.Provider>
+      </AdminLocaleContext.Provider>
     </LocaleContext.Provider>
   );
 }

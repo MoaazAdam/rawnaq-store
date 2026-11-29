@@ -11,12 +11,14 @@ import {
   Loader2,
 } from "lucide-react";
 import type { ProductDTO } from "@/lib/products";
-import { CATEGORY_SUGGESTIONS, DEPARTMENT_LABEL_MAP, DEPARTMENTS } from "@/lib/constants";
-import { useCart, useToast } from "@/components/providers/AppProviders";
+import { CATEGORY_SUGGESTIONS, DEPARTMENTS } from "@/lib/constants";
+import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel } from "@/lib/i18n";
+import { useAdminLocale, useCart, useToast } from "@/components/providers/AppProviders";
 import { ProductFormModal } from "./ProductFormModal";
 
 export function ProductsManager({ initialProducts }: { initialProducts: ProductDTO[] }) {
   const { storeConfig } = useCart();
+  const { adminLocale, isAdminRtl } = useAdminLocale();
   const { showToast } = useToast();
 
   const [products, setProducts] = useState<ProductDTO[]>(initialProducts);
@@ -112,9 +114,13 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[var(--fg)]">إدارة المنتجات</h1>
+          <h1 className="text-2xl font-extrabold text-[var(--fg)]">
+            {isAdminRtl ? "إدارة المنتجات" : "Product Management"}
+          </h1>
           <p className="text-sm text-[var(--fg-muted)] mt-0.5">
-            إضافة أو تعديل الأصناف، تبديل التوافر بنقرة واحدة، أو حذف المنتجات التجريبية نهائياً.
+            {isAdminRtl
+              ? "إضافة أو تعديل الأصناف، تبديل التوافر بنقرة واحدة، أو حذف المنتجات نهائياً."
+              : "Add or edit products, toggle availability in one click, or permanently delete items."}
           </p>
         </div>
 
@@ -127,20 +133,28 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
-          <span>إضافة منتج جديد</span>
+          <span>{isAdminRtl ? "إضافة منتج جديد" : "Add New Product"}</span>
         </button>
       </div>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[var(--fg-muted)] absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Search
+            className={`w-4 h-4 text-[var(--fg-muted)] absolute top-1/2 -translate-y-1/2 ${
+              isAdminRtl ? "right-3.5" : "left-3.5"
+            }`}
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث باسم المنتج أو النوع..."
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] pr-10 pl-4 py-2.5 text-sm text-[var(--fg)]"
+            placeholder={
+              isAdminRtl ? "بحث باسم المنتج أو النوع..." : "Search by product name or category..."
+            }
+            className={`w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2.5 text-sm text-[var(--fg)] ${
+              isAdminRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+            }`}
           />
         </div>
         <select
@@ -148,10 +162,12 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
           onChange={(e) => setDepartment(e.target.value)}
           className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm text-[var(--fg)]"
         >
-          <option value="ALL">كل الأقسام ({products.length})</option>
+          <option value="ALL">
+            {isAdminRtl ? "كل الأقسام" : "All Departments"} ({products.length})
+          </option>
           {DEPARTMENTS.map((d) => (
             <option key={d.key} value={d.key}>
-              {d.label}
+              {DEPARTMENT_TRANSLATIONS[d.key]?.[adminLocale]?.label || d.label}
             </option>
           ))}
         </select>
@@ -160,22 +176,24 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
       {/* Products Table / Cards */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-right text-sm">
+          <table className={`w-full text-sm ${isAdminRtl ? "text-right" : "text-left"}`}>
             <thead className="border-b border-[var(--border)] bg-[var(--bg)] text-xs text-[var(--fg-muted)]">
               <tr>
-                <th className="p-4">المنتج</th>
-                <th className="p-4">القسم / النوع</th>
-                <th className="p-4">السعر</th>
-                <th className="p-4">المقاسات</th>
-                <th className="p-4">التوافر</th>
-                <th className="p-4 text-left">الإجراءات</th>
+                <th className="p-4">{isAdminRtl ? "المنتج" : "Product"}</th>
+                <th className="p-4">{isAdminRtl ? "القسم / النوع" : "Department / Type"}</th>
+                <th className="p-4">{isAdminRtl ? "السعر" : "Price"}</th>
+                <th className="p-4">{isAdminRtl ? "المقاسات" : "Sizes"}</th>
+                <th className="p-4">{isAdminRtl ? "التوافر" : "Status"}</th>
+                <th className={`p-4 ${isAdminRtl ? "text-left" : "text-right"}`}>
+                  {isAdminRtl ? "الإجراءات" : "Actions"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-[var(--fg-muted)]">
-                    لا توجد منتجات مطابقة.
+                    {isAdminRtl ? "لا توجد منتجات مطابقة." : "No matching products found."}
                   </td>
                 </tr>
               ) : (
@@ -193,12 +211,13 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                             <span>{product.title}</span>
                             {product.isDemo && (
                               <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                                تجريبي
+                                {isAdminRtl ? "تجريبي" : "Demo"}
                               </span>
                             )}
                           </div>
                           <div className="text-xs text-[var(--fg-muted)]">
-                            {product.images.length} صور • {product.colors.length} ألوان
+                            {product.images.length} {isAdminRtl ? "صور" : "images"} •{" "}
+                            {product.colors.length} {isAdminRtl ? "ألوان" : "colors"}
                           </div>
                         </div>
                       </div>
@@ -206,7 +225,8 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
 
                     <td className="p-4 text-xs">
                       <div className="font-semibold text-[var(--fg)]">
-                        {DEPARTMENT_LABEL_MAP[product.department] || product.department}
+                        {DEPARTMENT_TRANSLATIONS[product.department]?.[adminLocale]?.label ||
+                          product.department}
                       </div>
                       <div className="text-[var(--fg-muted)]">{product.categoryType}</div>
                     </td>

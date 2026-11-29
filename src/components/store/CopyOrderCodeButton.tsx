@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useLocale } from "@/components/providers/AppProviders";
 
 export function CopyOrderCodeButton({ code }: { code: string }) {
+  const { locale } = useLocale();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -25,12 +27,12 @@ export function CopyOrderCodeButton({ code }: { code: string }) {
       {copied ? (
         <>
           <Check className="w-3.5 h-3.5 text-emerald-500" />
-          <span>تم النسخ</span>
+          <span>{locale === "ar" ? "تم النسخ" : "Copied"}</span>
         </>
       ) : (
         <>
           <Copy className="w-3.5 h-3.5" />
-          <span>نسخ الرقم المرجعي</span>
+          <span>{locale === "ar" ? "نسخ الرقم المرجعي" : "Copy Reference Code"}</span>
         </>
       )}
     </button>

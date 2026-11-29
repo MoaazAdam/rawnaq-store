@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cairo, Tajawal } from "next/font/google";
 import "./globals.css";
 import { getPublicStoreConfig } from "@/lib/config";
-import { getServerLocale } from "@/lib/i18n-server";
+import { getServerAdminLocale, getServerLocale } from "@/lib/i18n-server";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 
@@ -45,6 +45,7 @@ export default async function RootLayout({
 }>) {
   const storeConfig = getPublicStoreConfig();
   const locale = await getServerLocale();
+  const adminLocale = await getServerAdminLocale();
 
   return (
     <html
@@ -53,7 +54,11 @@ export default async function RootLayout({
       className={`${cairo.variable} ${tajawal.variable}`}
     >
       <body className="min-h-screen antialiased flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-        <AppProviders storeConfig={storeConfig} initialLocale={locale}>
+        <AppProviders
+          storeConfig={storeConfig}
+          initialLocale={locale}
+          initialAdminLocale={adminLocale}
+        >
           {children}
           <CartDrawer />
         </AppProviders>

@@ -18,7 +18,8 @@ import {
   DELIVERY_STATUSES,
   PICKUP_STATUSES,
 } from "@/lib/constants";
-import { useCart, useToast } from "@/components/providers/AppProviders";
+import { ORDER_STATUS_LABELS } from "@/lib/i18n";
+import { useAdminLocale, useCart, useToast } from "@/components/providers/AppProviders";
 
 export interface AdminOrderRow {
   id: string;
@@ -52,6 +53,7 @@ export function OrdersManager({
   initialOrders: AdminOrderRow[];
 }) {
   const { storeConfig } = useCart();
+  const { adminLocale, isAdminRtl } = useAdminLocale();
   const { showToast } = useToast();
 
   const [orders, setOrders] = useState<AdminOrderRow[]>(initialOrders);
@@ -181,17 +183,23 @@ export function OrdersManager({
         <div>
           <h1 className="text-2xl font-extrabold text-[var(--fg)]">
             {mode === "PICKUP"
-              ? "متابعة الحجوزات في المحل"
+              ? isAdminRtl ? "متابعة الحجوزات في المحل" : "In-Store Pickup Reservations"
               : mode === "DELIVERY"
-              ? "متابعة طلبات التوصيل"
-              : "الطلبات الملغية"}
+              ? isAdminRtl ? "متابعة طلبات التوصيل" : "Delivery Orders"
+              : isAdminRtl ? "الطلبات الملغية" : "Cancelled Orders"}
           </h1>
           <p className="text-sm text-[var(--fg-muted)]">
             {mode === "PICKUP"
-              ? "إدارة طلبات الاستلام من الفرع وتجهيز القطع للعملاء."
+              ? isAdminRtl
+                ? "إدارة طلبات الاستلام من الفرع وتجهيز القطع للعملاء."
+                : "Manage in-store pickup orders and prepare items for customers."
               : mode === "DELIVERY"
-              ? "إدارة طلبات التوصيل المؤكدة داخل النطاق الجغرافي المسموح."
-              : "سجل الطلبات الملغية (لا يمكن التراجع عن الإلغاء، ويمكن حذفها نهائياً فقط)."}
+              ? isAdminRtl
+                ? "إدارة طلبات التوصيل المؤكدة داخل النطاق الجغرافي المسموح."
+                : "Manage confirmed delivery orders within allowed delivery zones."
+              : isAdminRtl
+                ? "سجل الطلبات الملغية (لا يمكن التراجع عن الإلغاء، ويمكن حذفها نهائياً فقط)."
+                : "Cancelled orders log (cannot be restored, permanent delete only)."}
           </p>
         </div>
       </div>
@@ -208,7 +216,7 @@ export function OrdersManager({
                 : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)]"
             }`}
           >
-            الكل ({orders.length})
+            {isAdminRtl ? "الكل" : "All"} ({orders.length})
           </button>
 
           {mode === "CANCELLED" ? (
@@ -222,7 +230,8 @@ export function OrdersManager({
                     : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)]"
                 }`}
               >
-                حجز في المحل ({orders.filter((o) => o.orderType === "PICKUP").length})
+                {isAdminRtl ? "حجز في المحل" : "Pickup"} (
+                {orders.filter((o) => o.orderType === "PICKUP").length})
               </button>
               <button
                 type="button"
@@ -233,7 +242,8 @@ export function OrdersManager({
                     : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)]"
                 }`}
               >
-                طلب توصيل ({orders.filter((o) => o.orderType === "DELIVERY").length})
+                {isAdminRtl ? "طلب توصيل" : "Delivery"} (
+                {orders.filter((o) => o.orderType === "DELIVERY").length})
               </button>
             </>
           ) : (
@@ -250,7 +260,7 @@ export function OrdersManager({
                       : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)]"
                   }`}
                 >
-                  {st.label} ({count})
+                  {ORDER_STATUS_LABELS[st.key]?.[adminLocale] || st.label} ({count})
                 </button>
               );
             })

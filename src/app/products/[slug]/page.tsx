@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { serializeProduct } from "@/lib/products";
+import { getServerLocale } from "@/lib/i18n-server";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
@@ -60,6 +61,7 @@ export default async function ProductPage({
   });
 
   const related = relatedDb.map(serializeProduct);
+  const locale = await getServerLocale();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -70,7 +72,7 @@ export default async function ProductPage({
         {related.length > 0 && (
           <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 border-t border-[var(--border)]">
             <h2 className="text-xl font-extrabold text-[var(--fg)] mb-6">
-              منتجات مشابهة قد تعجبك
+              {locale === "ar" ? "منتجات مشابهة قد تعجبك" : "Related Products You May Like"}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {related.map((item) => (

@@ -171,7 +171,9 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 transition"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>{t.whatsappContact} ({storeConfig.whatsapp})</span>
+                <span>
+                  {t.whatsappContact} (<bdi dir="ltr">{storeConfig.whatsapp}</bdi>)
+                </span>
               </a>
               <Link
                 href="/track"

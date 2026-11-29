@@ -1,6 +1,7 @@
 export type Locale = "ar" | "en";
 
 export const LOCALE_COOKIE = "rawnaq_locale";
+export const ADMIN_LOCALE_COOKIE = "rawnaq_admin_locale";
 
 export function isLocale(value: string | undefined | null): value is Locale {
   return value === "ar" || value === "en";

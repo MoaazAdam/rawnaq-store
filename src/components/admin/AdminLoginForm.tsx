@@ -13,7 +13,9 @@ import {
   Eye,
   EyeOff,
   RotateCw,
+  Globe,
 } from "lucide-react";
+import { useAdminLocale } from "@/components/providers/AppProviders";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -24,9 +26,10 @@ interface AdminLoginFormProps {
 
 export function AdminLoginForm({
   demoMode = false,
-  demoEmail = "demo-admin@tasaheel-demo.com",
+  demoEmail = "demo-admin@rawnaq-store.com",
 }: AdminLoginFormProps) {
   const router = useRouter();
+  const { adminLocale, isAdminRtl, setAdminLocale } = useAdminLocale();
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -127,13 +130,28 @@ export function AdminLoginForm({
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setAdminLocale(adminLocale === "ar" ? "en" : "ar")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+          >
+            <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span>{isAdminRtl ? "EN" : "عربي"}</span>
+          </button>
+        </div>
+
         <div className="text-center space-y-2">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-fg)] shadow-md">
             <ShieldCheck className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[var(--fg)]">رَونق — Rawnaq</h1>
+          <h1 className="text-2xl font-extrabold text-[var(--fg)]">
+            {isAdminRtl ? "رَونق — Rawnaq" : "Rawnaq — رَونق"}
+          </h1>
           <p className="text-xs text-[var(--fg-muted)]">
-            بوابة الإدارة — دخول محمي بالتحقق الثنائي (Email 2FA)
+            {isAdminRtl
+              ? "بوابة الإدارة — دخول محمي بالتحقق الثنائي (Email 2FA)"
+              : "Admin Portal — Protected by Two-Factor Authentication (Email 2FA)"}
           </p>
         </div>
 
@@ -141,10 +159,12 @@ export function AdminLoginForm({
           {demoMode && step === "credentials" && (
             <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2">
               <div className="font-bold text-[var(--fg)]">
-                وضع العرض التجريبي (Demo Showcase)
+                {isAdminRtl ? "وضع العرض التجريبي (Demo Showcase)" : "Demo Showcase Mode"}
               </div>
               <p className="text-[var(--fg-muted)] leading-relaxed">
-                يمكنك تجربة لوحة التحكم ونظام التحقق الثنائي (2FA) مباشرة باستخدام الحساب التجريبي:
+                {isAdminRtl
+                  ? "يمكنك تجربة لوحة التحكم ونظام التحقق الثنائي (2FA) مباشرة باستخدام الحساب التجريبي:"
+                  : "Test the full Admin Dashboard and 2FA flow directly using the demo account:"}
               </p>
               <button
                 type="button"
@@ -154,7 +174,7 @@ export function AdminLoginForm({
                 }}
                 className="w-full rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
               >
-                ملء بيانات الدخول التجريبية تلقائياً
+                {isAdminRtl ? "ملء بيانات الدخول التجريبية تلقائياً" : "Auto-Fill Demo Credentials"}
               </button>
             </div>
           )}
@@ -162,20 +182,24 @@ export function AdminLoginForm({
           {demoMode && step === "otp" && demoOtp && (
             <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[var(--fg)]">رمز التحقق التجريبي (2FA):</span>
+                <span className="font-bold text-[var(--fg)]">
+                  {isAdminRtl ? "رمز التحقق التجريبي (2FA):" : "Demo 2FA Code (OTP):"}
+                </span>
                 <span className="font-mono text-base font-extrabold tracking-widest text-[var(--accent)]" dir="ltr">
                   {demoOtp}
                 </span>
               </div>
               <p className="text-[var(--fg-muted)]">
-                في النسخة الفعلية يُرسل هذا الرمز عبر البريد الإلكتروني (SMTP).
+                {isAdminRtl
+                  ? "في النسخة الفعلية يُرسل هذا الرمز عبر البريد الإلكتروني (SMTP)."
+                  : "In production, this 6-digit code is delivered via SMTP email."}
               </p>
               <button
                 type="button"
                 onClick={() => setCode(demoOtp)}
                 className="w-full rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
               >
-                إدخال الرمز تلقائياً
+                {isAdminRtl ? "إدخال الرمز تلقائياً" : "Auto-Fill OTP Code"}
               </button>
             </div>
           )}
@@ -195,7 +219,7 @@ export function AdminLoginForm({
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[var(--fg)]">
-                  البريد الإلكتروني المصرح به
+                  {isAdminRtl ? "البريد الإلكتروني المصرح به" : "Authorized Email"}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[var(--fg-muted)] absolute right-3.5 top-1/2 -translate-y-1/2" />
@@ -205,7 +229,7 @@ export function AdminLoginForm({
                     dir="ltr"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@gmail.com"
+                    placeholder="demo-admin@rawnaq-store.com"
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pr-10 pl-3.5 py-2.5 text-sm text-left text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                   />
                 </div>
@@ -213,7 +237,7 @@ export function AdminLoginForm({
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[var(--fg)]">
-                  كلمة المرور
+                  {isAdminRtl ? "كلمة المرور" : "Password"}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[var(--fg-muted)] absolute right-3.5 top-1/2 -translate-y-1/2" />
@@ -250,10 +274,14 @@ export function AdminLoginForm({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>جاري التحقق وإرسال الرمز...</span>
+                    <span>
+                      {isAdminRtl ? "جاري التحقق وإرسال الرمز..." : "Verifying & Generating OTP..."}
+                    </span>
                   </>
                 ) : (
-                  <span>متابعة وإرسال رمز التحقق</span>
+                  <span>
+                    {isAdminRtl ? "متابعة وإرسال رمز التحقق" : "Continue & Send OTP"}
+                  </span>
                 )}
               </button>
             </form>
@@ -295,10 +323,10 @@ export function AdminLoginForm({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>جاري تأكيد الدخول...</span>
+                    <span>{isAdminRtl ? "جاري تأكيد الدخول..." : "Verifying OTP..."}</span>
                   </>
                 ) : (
-                  <span>تأكيد الرمز والدخول</span>
+                  <span>{isAdminRtl ? "تأكيد الرمز والدخول" : "Verify & Sign In"}</span>
                 )}
               </button>
 
@@ -352,8 +380,8 @@ export function AdminLoginForm({
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
-            <ArrowRight className="w-3.5 h-3.5" />
-            <span>العودة إلى المتجر</span>
+            <ArrowRight className={`w-3.5 h-3.5 ${isAdminRtl ? "" : "rotate-180"}`} />
+            <span>{isAdminRtl ? "العودة إلى المتجر" : "Back to Store"}</span>
           </Link>
         </div>
       </div>

@@ -395,19 +395,23 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="border-t border-[var(--border)] pt-4 space-y-2 text-sm">
-                  <div className="flex justify-between text-[var(--fg-muted)]">
-                    <span>{t.subtotal}</span>
-                    <span>{formatCurrency(subtotal, locale, storeConfig.currencyLabel)}</span>
-                  </div>
-                  <div className="flex justify-between text-[var(--fg-muted)]">
-                    <span>{t.deliveryFee}</span>
-                    <span>
-                      {deliveryFee === 0
-                        ? isRtl ? "مجاناً (استلام من المحل)" : "Free (In-Store Pickup)"
-                        : formatCurrency(deliveryFee, locale, storeConfig.currencyLabel)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-[var(--border)] pt-3 text-base font-extrabold text-[var(--fg)]">
+                  {orderType === "DELIVERY" && (
+                    <>
+                      <div className="flex justify-between text-[var(--fg-muted)]">
+                        <span>{t.subtotal}</span>
+                        <span>{formatCurrency(subtotal, locale, storeConfig.currencyLabel)}</span>
+                      </div>
+                      <div className="flex justify-between text-[var(--fg-muted)]">
+                        <span>{t.deliveryFee}</span>
+                        <span>{formatCurrency(deliveryFee, locale, storeConfig.currencyLabel)}</span>
+                      </div>
+                    </>
+                  )}
+                  <div
+                    className={`flex justify-between text-base font-extrabold text-[var(--fg)] ${
+                      orderType === "DELIVERY" ? "border-t border-[var(--border)] pt-3" : ""
+                    }`}
+                  >
                     <span>{isRtl ? "الإجمالي النهائي" : "Total"}</span>
                     <span>{formatCurrency(grandTotal, locale, storeConfig.currencyLabel)}</span>
                   </div>

@@ -41,7 +41,7 @@ export function StoreFooter() {
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
-                  {t.whatsappContact}: {cfg.whatsapp}
+                  {t.whatsappContact}: <bdi dir="ltr">{cfg.whatsapp}</bdi>
                 </span>
               </a>
               <a

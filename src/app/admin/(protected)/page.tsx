@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { Package, Store, Truck, CheckCircle2, XCircle, ArrowLeft } from "lucide-react";
+import { Package, Store, Truck, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getServerAdminLocale } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
+  const adminLocale = await getServerAdminLocale();
+  const isRtl = adminLocale === "ar";
+  const DirectionalArrow = isRtl ? ArrowLeft : ArrowRight;
+
   const [
     totalProducts,
     inStockProducts,
@@ -31,35 +36,35 @@ export default async function AdminOverviewPage() {
 
   const stats = [
     {
-      label: "إجمالي المنتجات",
+      label: isRtl ? "إجمالي المنتجات" : "Total Products",
       value: totalProducts,
       icon: Package,
       href: "/admin/products",
       color: "text-[var(--accent)]",
     },
     {
-      label: "منتجات متوفرة",
+      label: isRtl ? "منتجات متوفرة" : "In Stock",
       value: inStockProducts,
       icon: CheckCircle2,
       href: "/admin/products",
       color: "text-emerald-600 dark:text-emerald-400",
     },
     {
-      label: "غير متوفر حالياً",
+      label: isRtl ? "غير متوفر حالياً" : "Out of Stock",
       value: outOfStockProducts,
       icon: XCircle,
       href: "/admin/products",
       color: "text-rose-600 dark:text-rose-400",
     },
     {
-      label: "حجوزات قيد المتابعة",
+      label: isRtl ? "حجوزات قيد المتابعة" : "Active Pickups",
       value: activeReservations,
       icon: Store,
       href: "/admin/reservations",
       color: "text-sky-600 dark:text-sky-400",
     },
     {
-      label: "طلبات توصيل نشطة",
+      label: isRtl ? "طلبات توصيل نشطة" : "Active Deliveries",
       value: activeDeliveries,
       icon: Truck,
       href: "/admin/delivery",
@@ -70,9 +75,13 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-extrabold text-[var(--fg)]">لوحة التحكم — نظرة عامة</h1>
+        <h1 className="text-2xl font-extrabold text-[var(--fg)]">
+          {isRtl ? "لوحة التحكم — نظرة عامة" : "Admin Dashboard — Overview"}
+        </h1>
         <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          إدارة منتجات تساهيل، متابعة حجوزات المحل، وطلبات التوصيل من مكان واحد.
+          {isRtl
+            ? "إدارة منتجات رَونق، متابعة حجوزات المحل، وطلبات التوصيل من مكان واحد."
+            : "Manage Rawnaq products, in-store pickup reservations, and delivery orders in one place."}
         </p>
       </div>
 
@@ -87,7 +96,7 @@ export default async function AdminOverviewPage() {
             >
               <div className="flex items-center justify-between">
                 <Icon className={`w-5 h-5 ${stat.color}`} />
-                <ArrowLeft className="w-4 h-4 text-[var(--fg-muted)]" />
+                <DirectionalArrow className="w-4 h-4 text-[var(--fg-muted)]" />
               </div>
               <div>
                 <div className="text-2xl font-extrabold text-[var(--fg)]">{stat.value}</div>
@@ -103,9 +112,13 @@ export default async function AdminOverviewPage() {
           href="/admin/products"
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--accent)] transition space-y-2"
         >
-          <h2 className="text-base font-bold text-[var(--fg)]">إدارة الكتالوج والمنتجات</h2>
+          <h2 className="text-base font-bold text-[var(--fg)]">
+            {isRtl ? "إدارة الكتالوج والمنتجات" : "Catalog & Product Management"}
+          </h2>
           <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-            إضافة منتجات جديدة، تعديل الأسعار والمقاسات والألوان، تبديل حالة التوافر بنقرة واحدة، أو حذف المنتجات التجريبية نهائياً مع صورها.
+            {isRtl
+              ? "إضافة منتجات جديدة، تعديل الأسعار والمقاسات والألوان، تبديل حالة التوافر بنقرة واحدة، أو حذف المنتجات نهائياً مع صورها."
+              : "Add new products, edit prices, sizes & colors, toggle availability in one click, or permanently delete items with their images."}
           </p>
         </Link>
 
@@ -113,9 +126,13 @@ export default async function AdminOverviewPage() {
           href="/admin/reservations"
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--accent)] transition space-y-2"
         >
-          <h2 className="text-base font-bold text-[var(--fg)]">متابعة الحجوزات في المحل</h2>
+          <h2 className="text-base font-bold text-[var(--fg)]">
+            {isRtl ? "متابعة الحجوزات في المحل" : "In-Store Pickup Reservations"}
+          </h2>
           <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-            استعراض طلبات الاستلام من الفرع، بيانات العملاء، الأصناف المحجوزة، وتحديث حالة التجهيز والاستلام.
+            {isRtl
+              ? "استعراض طلبات الاستلام من الفرع، بيانات العملاء، الأصناف المحجوزة، وتحديث حالة التجهيز والاستلام."
+              : "Review in-store pickup orders, customer details, reserved items, and update preparation & pickup statuses."}
           </p>
         </Link>
 
@@ -123,9 +140,13 @@ export default async function AdminOverviewPage() {
           href="/admin/delivery"
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--accent)] transition space-y-2"
         >
-          <h2 className="text-base font-bold text-[var(--fg)]">متابعة طلبات التوصيل</h2>
+          <h2 className="text-base font-bold text-[var(--fg)]">
+            {isRtl ? "متابعة طلبات التوصيل" : "Delivery Orders Management"}
+          </h2>
           <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-            عرض الطلبات المؤكدة داخل النطاق الجغرافي المسموح، العناوين التفصيلية، وتحديث مراحل التوصيل.
+            {isRtl
+              ? "عرض الطلبات المؤكدة داخل النطاق الجغرافي المسموح، العناوين التفصيلية، وتحديث مراحل التوصيل."
+              : "View confirmed orders within allowed delivery zones, detailed addresses, and update delivery stages."}
           </p>
         </Link>
       </div>
