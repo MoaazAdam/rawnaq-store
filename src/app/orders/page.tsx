@@ -171,8 +171,8 @@ function MyOrdersContent() {
       </div>
 
       {justPlaced && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-200">
-          <CheckCircle2 className="w-5 h-5 shrink-0" />
+        <div className="flex items-center gap-3 rounded-2xl border border-emerald-600/30 bg-[var(--bg-elevated)] p-4 text-sm font-semibold text-[var(--fg)] shadow-sm">
+          <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
           <span>
             {isRtl
               ? "تم استلام طلبك بنجاح وحفظه في حسابك!"

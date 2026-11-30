@@ -80,11 +80,6 @@ export function StoreFooter() {
                   {t.checkout}
                 </Link>
               </li>
-              <li>
-                <Link href="/admin/login" className="hover:text-[var(--accent)] transition">
-                  {t.adminPortal}
-                </Link>
-              </li>
             </ul>
           </div>
 
