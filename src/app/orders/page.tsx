@@ -52,6 +52,7 @@ function MyOrdersContent() {
   const [orders, setOrders] = useState<CustomerOrderDTO[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, ItemDraft>>({});
@@ -170,14 +171,24 @@ function MyOrdersContent() {
         </p>
       </div>
 
-      {justPlaced && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-600/30 bg-[var(--bg-elevated)] p-4 text-sm font-semibold text-[var(--fg)] shadow-sm">
-          <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
-          <span>
-            {isRtl
-              ? "تم استلام طلبك بنجاح وحفظه في حسابك!"
-              : "Your order has been placed and saved to your account!"}
-          </span>
+      {justPlaced && !bannerDismissed && !loadingOrders && orders.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-600/30 bg-[var(--bg-elevated)] p-4 text-sm font-semibold text-[var(--fg)] shadow-sm">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+            <span>
+              {isRtl
+                ? "تم استلام طلبك بنجاح وحفظه في حسابك!"
+                : "Your order has been placed and saved to your account!"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBannerDismissed(true)}
+            aria-label={isRtl ? "إغلاق" : "Dismiss"}
+            className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

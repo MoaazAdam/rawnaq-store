@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { getServerSecurityConfig } from "@/lib/config";
 
 export const ADMIN_SESSION_COOKIE = "tasaheel_admin_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 export const OTP_TTL_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
 
