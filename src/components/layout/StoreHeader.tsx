@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, PackageSearch, Menu, X, Store, Globe } from "lucide-react";
+import { ShoppingBag, PackageSearch, Menu, X, Store, Globe, LogOut } from "lucide-react";
 import { useState } from "react";
-import { useCart, useLocale } from "@/components/providers/AppProviders";
+import { useCart, useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
 import { DEPARTMENTS } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
+import { GoogleLogo } from "./GoogleOneTapCorner";
 
 export function StoreHeader() {
   const { totalCount, setDrawerOpen } = useCart();
+  const { customer, signInWithGoogle, signOutCustomer } = useCustomerAuth();
   const { locale, setLocale, t } = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -73,13 +75,44 @@ export function StoreHeader() {
               <span>{locale === "ar" ? "EN" : "عربي"}</span>
             </button>
 
-            <Link
-              href="/track"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-            >
-              <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
-              <span>{t.trackOrder}</span>
-            </Link>
+            {customer ? (
+              <div className="hidden sm:inline-flex items-center gap-1.5">
+                <Link
+                  href="/orders"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+                >
+                  <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
+                  <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOutCustomer()}
+                  title={locale === "ar" ? `تسجيل الخروج (${customer.email})` : `Sign out (${customer.email})`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 py-2 text-xs font-semibold text-[var(--fg-muted)] hover:text-rose-500 hover:bg-[var(--bg-subtle)] transition"
+                >
+                  <span className="max-w-20 truncate">{customer.name.split(" ")[0]}</span>
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="hidden sm:inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void signInWithGoogle()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+                >
+                  <GoogleLogo className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "دخول جوجل" : "Sign in"}</span>
+                </button>
+                <Link
+                  href="/orders"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+                >
+                  <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
+                  <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
+                </Link>
+              </div>
+            )}
 
             <button
               type="button"
@@ -119,13 +152,40 @@ export function StoreHeader() {
               </Link>
             ))}
             <Link
-              href="/track"
+              href="/orders"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--accent)] hover:bg-[var(--bg-subtle)]"
             >
               <PackageSearch className="w-4 h-4" />
-              <span>{t.trackOrderFull}</span>
+              <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
             </Link>
+            {customer ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void signOutCustomer();
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-500 hover:bg-[var(--bg-subtle)]"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>
+                  {locale === "ar" ? `تسجيل الخروج (${customer.name})` : `Sign out (${customer.name})`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void signInWithGoogle();
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
+              >
+                <GoogleLogo className="w-4 h-4" />
+                <span>{locale === "ar" ? "تسجيل الدخول بحساب جوجل" : "Sign in with Google"}</span>
+              </button>
+            )}
           </div>
         )}
       </div>

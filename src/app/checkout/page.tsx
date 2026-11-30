@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,21 +14,29 @@ import {
   Loader2,
   CheckCircle2,
 } from "lucide-react";
-import { useCart, useLocale, useToast } from "@/components/providers/AppProviders";
+import { useCart, useCustomerAuth, useLocale, useToast } from "@/components/providers/AppProviders";
 import { formatCurrency, localizeProduct, translateArea, translateColor } from "@/lib/i18n";
-import { saveClientOrder } from "@/lib/saved-orders";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
+import { GoogleLogo } from "@/components/layout/GoogleOneTapCorner";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, clearCart, storeConfig } = useCart();
+  const { customer, authLoading, signInWithGoogle } = useCustomerAuth();
   const { locale, isRtl, t } = useLocale();
   const { showToast } = useToast();
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
 
   const [orderType, setOrderType] = useState<"PICKUP" | "DELIVERY">("PICKUP");
   const [customerName, setCustomerName] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    if (customer && !customerName) {
+      setCustomerName(customer.name);
+    }
+  }, [customer, customerName]);
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryArea, setDeliveryArea] = useState(
     storeConfig.allowedDeliveryAreas[0] || ""
@@ -86,10 +94,9 @@ export default function CheckoutPage() {
         return;
       }
 
-      saveClientOrder(data.order.referenceCode, customerPhone);
       clearCart();
       showToast(isRtl ? "تم تسجيل طلبك بنجاح!" : "Order placed successfully!", "success");
-      router.push(`/orders/confirmation/${encodeURIComponent(data.order.referenceCode)}`);
+      router.push("/orders?placed=1");
     } catch {
       setErrorMsg(
         isRtl
@@ -329,28 +336,63 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60 transition shadow-md"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>{isRtl ? "جاري تأكيد الطلب..." : "Placing Order..."}</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-5 h-5" />
+              {!authLoading && !customer ? (
+                <div className="rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-5 space-y-3">
+                  <div className="text-sm font-bold text-[var(--fg)]">
+                    {isRtl
+                      ? "سجّل الدخول بحساب جوجل لإتمام الطلب"
+                      : "Sign in with Google to Complete Your Order"}
+                  </div>
+                  <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                    {isRtl
+                      ? "سيتم ربط طلبك بحسابك مباشرة لتتمكن من متابعته وتعديله في أي وقت بدون الحاجة لحفظ أرقام مرجعية."
+                      : "Your order will be linked directly to your Google account so you can track or edit it anytime."}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={async () => {
+                      setSigningIn(true);
+                      try {
+                        await signInWithGoogle("/checkout");
+                      } finally {
+                        setSigningIn(false);
+                      }
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition shadow-sm"
+                  >
+                    <GoogleLogo className="w-4 h-4" />
                     <span>
-                      {isRtl
-                        ? `تأكيد ${orderType === "PICKUP" ? "الحجز في المحل" : "طلب التوصيل"}`
-                        : `Confirm ${orderType === "PICKUP" ? "In-Store Pickup" : "Delivery Order"}`}{" "}
-                      ({formatCurrency(grandTotal, locale, storeConfig.currencyLabel)})
+                      {signingIn
+                        ? isRtl ? "جاري تسجيل الدخول..." : "Signing in..."
+                        : isRtl ? "المتابعة بحساب Google" : "Continue with Google"}
                     </span>
-                  </>
-                )}
-              </button>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={submitting || authLoading}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60 transition shadow-md"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>{isRtl ? "جاري تأكيد الطلب..." : "Placing Order..."}</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>
+                        {isRtl
+                          ? `تأكيد ${orderType === "PICKUP" ? "الحجز في المحل" : "طلب التوصيل"}`
+                          : `Confirm ${orderType === "PICKUP" ? "In-Store Pickup" : "Delivery Order"}`}{" "}
+                        ({formatCurrency(grandTotal, locale, storeConfig.currencyLabel)})
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
             </form>
 
             {/* Summary */}

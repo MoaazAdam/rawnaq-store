@@ -42,6 +42,38 @@ export function useAdminLocale() {
   return useContext(AdminLocaleContext);
 }
 
+// ---------------- Customer Google Auth Context ----------------
+export interface CustomerProfile {
+  userId: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+interface CustomerAuthContextValue {
+  customer: CustomerProfile | null;
+  authLoading: boolean;
+  googleConfigured: boolean;
+  demoMode: boolean;
+  signInWithGoogle: (returnTo?: string) => Promise<void>;
+  signOutCustomer: () => Promise<void>;
+  refreshCustomer: () => Promise<void>;
+}
+
+const CustomerAuthContext = createContext<CustomerAuthContextValue>({
+  customer: null,
+  authLoading: true,
+  googleConfigured: false,
+  demoMode: false,
+  signInWithGoogle: async () => undefined,
+  signOutCustomer: async () => undefined,
+  refreshCustomer: async () => undefined,
+});
+
+export function useCustomerAuth() {
+  return useContext(CustomerAuthContext);
+}
+
 // ---------------- Toast Context ----------------
 interface ToastItem {
   id: string;
@@ -126,6 +158,60 @@ export function AppProviders({
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [googleConfigured, setGoogleConfigured] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+
+  const refreshCustomer = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setCustomer(data.customer || null);
+        setGoogleConfigured(Boolean(data.googleConfigured));
+        setDemoMode(Boolean(data.demoMode));
+      }
+    } catch {
+      // ignore
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCustomer();
+  }, [refreshCustomer]);
+
+  const signInWithGoogle = useCallback(
+    async (returnTo?: string) => {
+      const target = returnTo || pathname || "/";
+      if (googleConfigured) {
+        window.location.href = `/api/auth/google/start?returnTo=${encodeURIComponent(target)}`;
+        return;
+      }
+      if (demoMode) {
+        const res = await fetch("/api/auth/google/demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setCustomer(data.customer || null);
+          router.refresh();
+        }
+      }
+    },
+    [demoMode, googleConfigured, pathname, router]
+  );
+
+  const signOutCustomer = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setCustomer(null);
+    router.refresh();
+  }, [router]);
 
   const setLocale = useCallback(
     (next: Locale) => {
@@ -346,10 +432,24 @@ export function AppProviders({
     [adminLocale, setAdminLocale]
   );
 
+  const customerAuthValue = useMemo<CustomerAuthContextValue>(
+    () => ({
+      customer,
+      authLoading,
+      googleConfigured,
+      demoMode,
+      signInWithGoogle,
+      signOutCustomer,
+      refreshCustomer,
+    }),
+    [customer, authLoading, googleConfigured, demoMode, signInWithGoogle, signOutCustomer, refreshCustomer]
+  );
+
   return (
     <LocaleContext.Provider value={localeValue}>
       <AdminLocaleContext.Provider value={adminLocaleValue}>
-        <ToastContext.Provider value={{ showToast }}>
+        <CustomerAuthContext.Provider value={customerAuthValue}>
+          <ToastContext.Provider value={{ showToast }}>
         <CartContext.Provider
           value={{
             items,
@@ -399,6 +499,7 @@ export function AppProviders({
           </div>
         </CartContext.Provider>
       </ToastContext.Provider>
+        </CustomerAuthContext.Provider>
       </AdminLocaleContext.Provider>
     </LocaleContext.Provider>
   );

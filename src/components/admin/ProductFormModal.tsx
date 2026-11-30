@@ -396,10 +396,11 @@ export function ProductFormModal({
               <textarea
                 rows={3}
                 required
+                dir="ltr"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="الخامة، التفاصيل، طريقة العناية، ومميزات القطعة..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+                placeholder="Fabric, fit details, care instructions, and highlights..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-left text-[var(--fg)]"
               />
             </div>
           </div>
@@ -407,7 +408,9 @@ export function ProductFormModal({
           {/* Dynamic Sizing System */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label className="text-xs font-bold text-[var(--fg)]">نظام المقاسات</label>
+              <label className="text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "نظام المقاسات" : "Sizing System"}
+              </label>
               <select
                 value={sizingType}
                 onChange={(e) => {
@@ -420,11 +423,20 @@ export function ProductFormModal({
                 }}
                 className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--fg)]"
               >
-                {SIZING_SYSTEMS.map((sys) => (
-                  <option key={sys.key} value={sys.key}>
-                    {sys.label}
-                  </option>
-                ))}
+                {SIZING_SYSTEMS.map((sys) => {
+                  const enLabels: Record<string, string> = {
+                    LETTERS: "Letters (S, M, L, XL, XXL)",
+                    NUMERIC: "Numeric (Shoes / Waist)",
+                    SMALL_NUMERIC: "Small Numeric (1, 2, 3, 4)",
+                    ONE_SIZE: "One Size / Bedding Dimensions",
+                    CUSTOM: "Custom Sizes",
+                  };
+                  return (
+                    <option key={sys.key} value={sys.key}>
+                      {isAdminRtl ? sys.label : enLabels[sys.key] || sys.label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -453,6 +465,7 @@ export function ProductFormModal({
             <div className="flex gap-2">
               <input
                 type="text"
+                dir="ltr"
                 value={customSizeInput}
                 onChange={(e) => setCustomSizeInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -461,8 +474,12 @@ export function ProductFormModal({
                     addCustomSize();
                   }
                 }}
-                placeholder="أضف مقاساً مخصصاً (مثلاً: 240×260 سم أو 4XL)"
-                className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--fg)]"
+                placeholder={
+                  isAdminRtl
+                    ? "أضف مقاساً مخصصاً (مثلاً: 240×260 سم أو 4XL)"
+                    : "Add custom size (e.g. 240×260 cm or 4XL)"
+                }
+                className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-left text-[var(--fg)]"
               />
               <button
                 type="button"
@@ -470,14 +487,16 @@ export function ProductFormModal({
                 className="inline-flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>إضافة</span>
+                <span>{isAdminRtl ? "إضافة" : "Add"}</span>
               </button>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
               {sizes.length === 0 && (
                 <span className="text-[11px] text-[var(--fg-muted)]">
-                  لا توجد مقاسات مضافة (سيتم عرض المنتج بدون مقاس).
+                  {isAdminRtl
+                    ? "لا توجد مقاسات مضافة (سيتم عرض المنتج بدون مقاس)."
+                    : "No sizes added (product will be displayed without size selection)."}
                 </span>
               )}
               {sizes.map((s) => (
@@ -490,7 +509,7 @@ export function ProductFormModal({
                     type="button"
                     onClick={() => setSizes((prev) => prev.filter((item) => item !== s))}
                     className="text-rose-500 hover:text-rose-700"
-                    aria-label={`حذف مقاس ${s}`}
+                    aria-label={isAdminRtl ? `حذف مقاس ${s}` : `Remove size ${s}`}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -499,10 +518,12 @@ export function ProductFormModal({
             </div>
           </div>
 
-          {/* Price Section (placed after Sizes, supports per-size pricing) */}
+          {/* Price Section */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-bold text-[var(--fg)]">السعر (ج.م)</label>
+              <label className="block text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "السعر (ج.م)" : "Price (EGP)"}
+              </label>
               {sizes.length > 0 && (
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--fg)] cursor-pointer select-none">
                   <input
@@ -511,7 +532,7 @@ export function ProductFormModal({
                     onChange={(e) => setPerSizePricing(e.target.checked)}
                     className="h-4 w-4 accent-[var(--accent)]"
                   />
-                  <span>كل مقاس بسعر</span>
+                  <span>{isAdminRtl ? "كل مقاس بسعر" : "Per-size pricing"}</span>
                 </label>
               )}
             </div>
@@ -521,7 +542,7 @@ export function ProductFormModal({
                 {sizes.map((s) => (
                   <div key={s} className="space-y-1">
                     <label className="block text-[11px] font-bold text-[var(--fg-muted)]">
-                      سعر مقاس {s} (ج.م)
+                      {isAdminRtl ? `سعر مقاس ${s} (ج.م)` : `Price for ${s} (EGP)`}
                     </label>
                     <input
                       type="number"
@@ -554,7 +575,9 @@ export function ProductFormModal({
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-[var(--fg)]">
-                صور وألوان المنتج ({images.length})
+                {isAdminRtl
+                  ? `صور وألوان المنتج (${images.length})`
+                  : `Product Images & Colors (${images.length})`}
               </label>
               <label className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] cursor-pointer hover:opacity-90">
                 {uploading ? (
@@ -562,7 +585,11 @@ export function ProductFormModal({
                 ) : (
                   <Upload className="w-3.5 h-3.5" />
                 )}
-                <span>{uploading ? "جاري الرفع..." : "رفع صور من الجهاز"}</span>
+                <span>
+                  {uploading
+                    ? isAdminRtl ? "جاري الرفع..." : "Uploading..."
+                    : isAdminRtl ? "رفع صور من الجهاز" : "Upload Images"}
+                </span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/avif"
@@ -588,12 +615,13 @@ export function ProductFormModal({
                     />
                     {idx === 0 && (
                       <span className="absolute top-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">
-                        رئيسية
+                        {isAdminRtl ? "رئيسية" : "Primary"}
                       </span>
                     )}
                     <div className="p-1.5 border-t border-[var(--border)] bg-[var(--bg)]">
                       <input
                         type="text"
+                        dir="ltr"
                         value={img.color}
                         onChange={(e) =>
                           setImages((prev) =>
@@ -602,8 +630,8 @@ export function ProductFormModal({
                             )
                           )
                         }
-                        placeholder="لون الصورة (اختياري)"
-                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--fg)]"
+                        placeholder={isAdminRtl ? "لون الصورة (اختياري)" : "Color name (optional)"}
+                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-left text-[var(--fg)]"
                       />
                     </div>
                     <div className="flex items-center justify-between p-1.5 bg-[var(--bg-elevated)]">
@@ -613,7 +641,7 @@ export function ProductFormModal({
                           onClick={() => moveImage(idx, -1)}
                           disabled={idx === 0}
                           className="p-1 text-[var(--fg-muted)] hover:text-[var(--fg)] disabled:opacity-30"
-                          title="تقديم"
+                          title={isAdminRtl ? "تقديم" : "Move Up"}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -622,7 +650,7 @@ export function ProductFormModal({
                           onClick={() => moveImage(idx, 1)}
                           disabled={idx === images.length - 1}
                           className="p-1 text-[var(--fg-muted)] hover:text-[var(--fg)] disabled:opacity-30"
-                          title="تأخير"
+                          title={isAdminRtl ? "تأخير" : "Move Down"}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -633,7 +661,7 @@ export function ProductFormModal({
                           setImages((prev) => prev.filter((_, i) => i !== idx))
                         }
                         className="p-1 text-rose-500 hover:text-rose-700"
-                        title="إزالة الصورة"
+                        title={isAdminRtl ? "إزالة الصورة" : "Remove Image"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -644,19 +672,24 @@ export function ProductFormModal({
             )}
           </div>
 
-          {/* Standalone Colors Builder (under صور وألوان المنتج) */}
+          {/* Standalone Colors Builder */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div>
               <label className="block text-xs font-bold text-[var(--fg)]">
-                ألوان إضافية بدون صورة (اختياري)
+                {isAdminRtl
+                  ? "ألوان إضافية بدون صورة (اختياري)"
+                  : "Additional Colors Without Image (Optional)"}
               </label>
               <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">
-                يمكنك كتابة لون كل صورة أسفلها مباشرة، أو إضافة ألوان هنا بدون ربطها بصورة.
+                {isAdminRtl
+                  ? "يمكنك كتابة لون كل صورة أسفلها مباشرة، أو إضافة ألوان هنا بدون ربطها بصورة."
+                  : "You can assign a color directly under each image, or add standalone colors here."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
+                dir="ltr"
                 value={newColorName}
                 onChange={(e) => setNewColorName(e.target.value)}
                 onKeyDown={(e) => {
@@ -665,8 +698,8 @@ export function ProductFormModal({
                     addStandaloneColor();
                   }
                 }}
-                placeholder="اسم اللون (مثلاً: كحلي)"
-                className="flex-1 min-w-40 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--fg)]"
+                placeholder={isAdminRtl ? "اسم اللون (مثلاً: Navy)" : "Color name (e.g. Navy)"}
+                className="flex-1 min-w-40 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-left text-[var(--fg)]"
               />
               <button
                 type="button"
@@ -674,7 +707,7 @@ export function ProductFormModal({
                 className="inline-flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>إضافة لون</span>
+                <span>{isAdminRtl ? "إضافة لون" : "Add Color"}</span>
               </button>
             </div>
 

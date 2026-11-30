@@ -346,7 +346,7 @@ export function OrdersManager({
                         {statusLabel}
                       </span>
                       {editHistory.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
                           <History className="w-3 h-3" />
                           <span>{isAdminRtl ? "تم التعديل" : "Edited"}</span>
                         </span>
@@ -501,8 +501,8 @@ export function OrdersManager({
 
                 {/* Customer Edit History */}
                 {editHistory.length > 0 && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                  <div className="rounded-xl border border-indigo-500/25 bg-[var(--bg)] p-3.5 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
                       <History className="w-3.5 h-3.5" />
                       <span>
                         {isAdminRtl ? "سجل تعديلات العميل" : "Customer Edit History"} ({editHistory.length})

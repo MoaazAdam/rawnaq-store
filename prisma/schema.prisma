@@ -47,26 +47,41 @@ model ProductImage {
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  referenceCode   String      @unique
-  orderType       String      // "PICKUP" | "DELIVERY"
+  id              String        @id @default(cuid())
+  referenceCode   String        @unique
+  customerUserId  String?
+  orderType       String        // "PICKUP" | "DELIVERY"
   customerName    String
   customerPhone   String
   deliveryArea    String?
   deliveryAddress String?
   notes           String?
   subtotalAmount  Int
-  deliveryFee     Int         @default(0)
+  deliveryFee     Int           @default(0)
   totalAmount     Int
-  status          String      // PICKUP: NEW, READY_FOR_PICKUP, PICKED_UP, CANCELLED | DELIVERY: PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
-  editHistoryJson String      @default("[]")
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  status          String        // PICKUP: NEW, READY_FOR_PICKUP, PICKED_UP, CANCELLED | DELIVERY: PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
+  editHistoryJson String        @default("[]")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
+  customerUser    CustomerUser? @relation(fields: [customerUserId], references: [id], onDelete: SetNull)
   items           OrderItem[]
 
   @@index([orderType, status, createdAt])
   @@index([referenceCode, customerPhone])
+  @@index([customerUserId, createdAt])
+}
+
+model CustomerUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  avatarUrl String?
+  googleSub String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders    Order[]
 }
 
 model OrderItem {

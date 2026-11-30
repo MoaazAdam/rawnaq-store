@@ -3,18 +3,27 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getPublicStoreConfig } from "@/lib/config";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { getCustomerSession } from "@/lib/security/customer-auth";
 import { createOrderSchema, verifySameOrigin } from "@/lib/security/validation";
 import { getProductUnitPrice, serializeProduct } from "@/lib/products";
 
 function generateReferenceCode(): string {
   const randomPart = crypto.randomBytes(3).toString("hex").toUpperCase();
   const year = new Date().getFullYear().toString().slice(-2);
-  return `TSH-${year}-${randomPart}`;
+  return `RNQ-${year}-${randomPart}`;
 }
 
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ error: "طلب غير مصرح به" }, { status: 403 });
+  }
+
+  const customerSession = await getCustomerSession();
+  if (!customerSession) {
+    return NextResponse.json(
+      { error: "يرجى تسجيل الدخول بحساب جوجل لإتمام الطلب وحفظه في حسابك." },
+      { status: 401 }
+    );
   }
 
   const ip = getClientIp(request);
@@ -159,6 +168,7 @@ export async function POST(request: Request) {
   const order = await prisma.order.create({
     data: {
       referenceCode: generateReferenceCode(),
+      customerUserId: customerSession.userId,
       orderType: data.orderType,
       customerName: data.customerName,
       customerPhone: data.customerPhone,

@@ -23,6 +23,7 @@ export interface CustomerOrderItemDTO {
 }
 
 export interface CustomerOrderDTO {
+  id: string;
   referenceCode: string;
   orderType: string;
   status: string;
@@ -55,6 +56,7 @@ export function serializeCustomerOrder(
   const canModify = CLIENT_MODIFIABLE_STATUSES.has(order.status);
 
   return {
+    id: order.id,
     referenceCode: order.referenceCode,
     orderType: order.orderType,
     status: order.status,

@@ -71,8 +71,8 @@ export function StoreFooter() {
                 </li>
               ))}
               <li>
-                <Link href="/track" className="hover:text-[var(--accent)] transition">
-                  {t.trackOrder}
+                <Link href="/orders" className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "طلباتي" : "My Orders"}
                 </Link>
               </li>
               <li>

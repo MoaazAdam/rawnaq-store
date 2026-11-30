@@ -176,10 +176,10 @@ export default async function HomePage() {
                 </span>
               </a>
               <Link
-                href="/track"
+                href="/orders"
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
               >
-                <span>{t.previousOrderTrack}</span>
+                <span>{isRtl ? "متابعة طلباتي" : "My Orders"}</span>
               </Link>
             </div>
           </div>
