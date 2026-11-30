@@ -53,6 +53,7 @@ export interface CustomerProfile {
 interface CustomerAuthContextValue {
   customer: CustomerProfile | null;
   authLoading: boolean;
+  googleClientId: string | null;
   googleConfigured: boolean;
   demoMode: boolean;
   signInWithGoogle: (returnTo?: string) => Promise<void>;
@@ -63,6 +64,7 @@ interface CustomerAuthContextValue {
 const CustomerAuthContext = createContext<CustomerAuthContextValue>({
   customer: null,
   authLoading: true,
+  googleClientId: null,
   googleConfigured: false,
   demoMode: false,
   signInWithGoogle: async () => undefined,
@@ -161,6 +163,7 @@ export function AppProviders({
 
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [googleConfigured, setGoogleConfigured] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
 
@@ -170,6 +173,7 @@ export function AppProviders({
       if (res.ok) {
         const data = await res.json();
         setCustomer(data.customer || null);
+        setGoogleClientId(data.googleClientId || null);
         setGoogleConfigured(Boolean(data.googleConfigured));
         setDemoMode(Boolean(data.demoMode));
       }
@@ -191,6 +195,10 @@ export function AppProviders({
         window.location.href = `/api/auth/google/start?returnTo=${encodeURIComponent(target)}`;
         return;
       }
+      if (googleClientId && window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+        return;
+      }
       if (demoMode) {
         const res = await fetch("/api/auth/google/demo", {
           method: "POST",
@@ -204,7 +212,7 @@ export function AppProviders({
         }
       }
     },
-    [demoMode, googleConfigured, pathname, router]
+    [demoMode, googleClientId, googleConfigured, pathname, router]
   );
 
   const signOutCustomer = useCallback(async () => {
@@ -436,13 +444,23 @@ export function AppProviders({
     () => ({
       customer,
       authLoading,
+      googleClientId,
       googleConfigured,
       demoMode,
       signInWithGoogle,
       signOutCustomer,
       refreshCustomer,
     }),
-    [customer, authLoading, googleConfigured, demoMode, signInWithGoogle, signOutCustomer, refreshCustomer]
+    [
+      customer,
+      authLoading,
+      googleClientId,
+      googleConfigured,
+      demoMode,
+      signInWithGoogle,
+      signOutCustomer,
+      refreshCustomer,
+    ]
   );
 
   return (

@@ -1,9 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+            auto_select?: boolean;
+            cancel_on_tap_outside?: boolean;
+          }) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
 
 export function GoogleLogo({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -32,11 +50,19 @@ const DISMISS_KEY = "rawnaq_onetap_dismissed";
 
 export function GoogleOneTapCorner() {
   const pathname = usePathname();
-  const { customer, authLoading, googleConfigured, demoMode, signInWithGoogle } =
-    useCustomerAuth();
+  const router = useRouter();
+  const {
+    customer,
+    authLoading,
+    googleClientId,
+    demoMode,
+    signInWithGoogle,
+    refreshCustomer,
+  } = useCustomerAuth();
   const { isRtl } = useLocale();
   const [dismissed, setDismissed] = useState(true);
   const [busy, setBusy] = useState(false);
+  const gsiInitialized = useRef(false);
 
   useEffect(() => {
     try {
@@ -46,9 +72,59 @@ export function GoogleOneTapCorner() {
     }
   }, []);
 
+  // Official Google Identity Services (Google One Tap) when GOOGLE_CLIENT_ID is configured
+  useEffect(() => {
+    if (pathname.startsWith("/admin")) return;
+    if (authLoading || customer || !googleClientId || gsiInitialized.current) return;
+
+    const initGsi = () => {
+      if (!window.google?.accounts?.id || gsiInitialized.current) return;
+      gsiInitialized.current = true;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        callback: async (response) => {
+          if (!response.credential) return;
+          const res = await fetch("/api/auth/google/onetap", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credential: response.credential }),
+          });
+          if (res.ok) {
+            await refreshCustomer();
+            router.refresh();
+          }
+        },
+      });
+      window.google.accounts.id.prompt();
+    };
+
+    if (window.google?.accounts?.id) {
+      initGsi();
+      return;
+    }
+
+    const scriptId = "google-gsi-client";
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initGsi;
+      document.head.appendChild(script);
+    }
+  }, [pathname, authLoading, customer, googleClientId, refreshCustomer, router]);
+
   if (pathname.startsWith("/admin")) return null;
-  if (authLoading || customer || dismissed) return null;
-  if (!googleConfigured && !demoMode) return null;
+  if (authLoading || customer) return null;
+
+  // When GOOGLE_CLIENT_ID is set, Google's official One Tap UI handles the corner popup natively
+  if (googleClientId) return null;
+
+  // Fallback Demo One-Tap card only when GOOGLE_CLIENT_ID is not yet configured
+  if (!demoMode || dismissed) return null;
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -70,7 +146,7 @@ export function GoogleOneTapCorner() {
 
   return (
     <div
-      className="fixed top-20 left-4 z-40 w-72 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md p-3.5 shadow-xl space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200"
+      className="fixed top-20 left-4 z-40 w-72 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md p-3.5 shadow-xl space-y-2.5"
       role="dialog"
       aria-label={isRtl ? "تسجيل الدخول بحساب جوجل" : "Sign in with Google"}
     >
@@ -80,7 +156,7 @@ export function GoogleOneTapCorner() {
             <GoogleLogo className="w-4 h-4" />
           </div>
           <div className="text-xs font-bold text-[var(--fg)]">
-            {isRtl ? "الدخول بحساب جوجل" : "Sign in with Google"}
+            {isRtl ? "الدخول بحساب جوجل (تجريبي)" : "Google Sign-In (Demo)"}
           </div>
         </div>
         <button
@@ -95,7 +171,7 @@ export function GoogleOneTapCorner() {
 
       <p className="text-[11px] text-[var(--fg-muted)] leading-relaxed">
         {isRtl
-          ? "سجّل الدخول بضغطة واحدة لحفظ طلباتك ومتابعتها تلقائياً بدون أرقام مرجعية."
+          ? "سجّل الدخول بضغطة واحدة لحفظ طلباتك ومتابعتها تلقائياً."
           : "Sign in with one click to save and track all your orders in your account."}
       </p>
 
