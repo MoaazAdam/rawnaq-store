@@ -9,6 +9,27 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 
 ---
 
+## 📸 Screenshots
+
+### Desktop View
+
+**Storefront & Catalog**
+![Storefront Desktop](docs/screenshots/storefront-desktop.png)
+
+**Product Page (Colors, Sizes & Delivery Options)**
+![Product Details Desktop](docs/screenshots/product-desktop.png)
+
+**Admin Dashboard (`/admin`)**
+![Admin Dashboard Desktop](docs/screenshots/admin-desktop.png)
+
+### Mobile View
+
+| Storefront (Hero & Categories) | Product Details |
+| :---: | :---: |
+| <img src="docs/screenshots/storefront-mobile.png" alt="Storefront Mobile" width="300" /> | <img src="docs/screenshots/product-mobile.png" alt="Product Mobile" width="300" /> |
+
+---
+
 ## ✨ Key Features
 
 ### 🛍️ Storefront (Bilingual AR/EN & Google One Tap)
