@@ -13,14 +13,9 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 
 ### Desktop View
 
-**Storefront & Catalog**
-![Storefront Desktop](docs/screenshots/storefront-desktop.png)
-
-**Product Page (Colors, Sizes & Delivery Options)**
-![Product Details Desktop](docs/screenshots/product-desktop.png)
-
-**Admin Dashboard (`/admin`)**
-![Admin Dashboard Desktop](docs/screenshots/admin-desktop.png)
+| Storefront & Catalog | Product Details | Admin Dashboard (`/admin`) |
+| :---: | :---: | :---: |
+| ![Storefront Desktop](docs/screenshots/storefront-desktop.png) | ![Product Details Desktop](docs/screenshots/product-desktop.png) | ![Admin Dashboard Desktop](docs/screenshots/admin-desktop.png) |
 
 ### Mobile View
 
