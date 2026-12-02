@@ -1,6 +1,6 @@
 # رَونق — Rawnaq | Bilingual E-Commerce Platform
 
-A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform built with **Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Prisma (PostgreSQL), and Cloudinary**, featuring **Google One Tap** customer authentication and a hardened admin dashboard with **2FA Email OTP**.
+A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform built with **Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Prisma (PostgreSQL), and Cloudinary**, featuring **Google Auth** customer authentication and a hardened admin dashboard with **2FA Email OTP**.
 
 ## 🌐 Live Demo
 
@@ -32,9 +32,9 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 
 ## ✨ Key Features
 
-### 🛍️ Storefront (Bilingual AR/EN & Google One Tap)
+### 🛍️ Storefront (Bilingual AR/EN & Google Auth)
 - **Instant Language & Direction Switching (`AR / EN`):** Seamless `RTL` (Arabic) and `LTR` (English) toggle persisted across Server and Client components.
-- **Google One Tap Sign-In (`Google Identity Services`):** Non-intrusive corner prompt for 1-click sign-in with device Google accounts (with a built-in Demo Google Sign-In fallback when `GOOGLE_CLIENT_ID` is not set).
+- **Google Auth Sign-In (`OAuth 2.0`):** Header and checkout Google sign-in redirecting to Google's account selection screen (with a built-in Demo Google Sign-In fallback when `GOOGLE_CLIENT_ID` is not set).
 - **Account-Linked Orders (`/orders`):** Customers browse and build their cart freely as guests, sign in with Google at checkout, and view, edit (size/color/quantity), or cancel eligible orders directly from their account—no reference codes needed.
 - **Smart Catalog & Filtering:** Browse by department (Men, Women, Kids, Home & Bedding, Footwear), category chips, stock availability, and live search.
 - **Interactive Product Pages:** Multi-image gallery, color swatches, dynamic sizing systems (`S–XXL`, numeric, custom dimensions), and per-size pricing.
@@ -61,7 +61,7 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS v4
 - **Database:** PostgreSQL + Prisma ORM
-- **Authentication:** Google Identity Services (One Tap / OAuth 2.0) + Custom HMAC-SHA256 `HttpOnly` Sessions & 2FA Email OTP
+- **Authentication:** Google Auth (OAuth 2.0) + Custom HMAC-SHA256 `HttpOnly` Sessions & 2FA Email OTP
 - **Media Storage:** Cloudinary / Local Adapter (`StorageAdapter`)
 - **Validation & Security:** Zod, `bcryptjs`, DB-backed Rate Limiting, Same-Origin CSRF checks
 - **Testing:** Vitest
@@ -79,7 +79,7 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
    ```bash
    cp .env.example .env
    ```
-   Update `DATABASE_URL` (e.g., Neon PostgreSQL), `CLOUDINARY_*` credentials, and optionally `GOOGLE_CLIENT_ID` for live Google One Tap.
+   Update `DATABASE_URL` (e.g., Neon PostgreSQL), `CLOUDINARY_*` credentials, and optionally `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` for live Google Auth.
 
 3. **Push schema & seed demo data:**
    ```bash

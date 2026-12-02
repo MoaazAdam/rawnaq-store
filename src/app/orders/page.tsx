@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
-import { GoogleLogo } from "@/components/layout/GoogleOneTapCorner";
+import { GoogleLogo } from "@/components/layout/GoogleLogo";
 import { ALL_ORDER_STATUS_MAP } from "@/lib/constants";
 import {
   useCart,

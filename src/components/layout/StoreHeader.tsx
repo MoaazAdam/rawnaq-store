@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useCart, useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
 import { DEPARTMENTS } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
-import { GoogleLogo } from "./GoogleOneTapCorner";
+import { GoogleLogo } from "./GoogleLogo";
 
 export function StoreHeader() {
   const { totalCount, setDrawerOpen } = useCart();

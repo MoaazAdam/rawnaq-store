@@ -195,10 +195,6 @@ export function AppProviders({
         window.location.href = `/api/auth/google/start?returnTo=${encodeURIComponent(target)}`;
         return;
       }
-      if (googleClientId && window.google?.accounts?.id) {
-        window.google.accounts.id.prompt();
-        return;
-      }
       if (demoMode) {
         const res = await fetch("/api/auth/google/demo", {
           method: "POST",
@@ -212,7 +208,7 @@ export function AppProviders({
         }
       }
     },
-    [demoMode, googleClientId, googleConfigured, pathname, router]
+    [demoMode, googleConfigured, pathname, router]
   );
 
   const signOutCustomer = useCallback(async () => {

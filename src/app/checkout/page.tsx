@@ -18,7 +18,7 @@ import { useCart, useCustomerAuth, useLocale, useToast } from "@/components/prov
 import { formatCurrency, localizeProduct, translateArea, translateColor } from "@/lib/i18n";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
-import { GoogleLogo } from "@/components/layout/GoogleOneTapCorner";
+import { GoogleLogo } from "@/components/layout/GoogleLogo";
 
 export default function CheckoutPage() {
   const router = useRouter();
