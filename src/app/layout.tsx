@@ -5,7 +5,6 @@ import { getPublicStoreConfig } from "@/lib/config";
 import { getServerAdminLocale, getServerLocale } from "@/lib/i18n-server";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { CartDrawer } from "@/components/cart/CartDrawer";
-import { DemoDisclaimerBanner } from "@/components/layout/DemoDisclaimerBanner";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -60,7 +59,6 @@ export default async function RootLayout({
           initialLocale={locale}
           initialAdminLocale={adminLocale}
         >
-          <DemoDisclaimerBanner />
           {children}
           <CartDrawer />
         </AppProviders>
