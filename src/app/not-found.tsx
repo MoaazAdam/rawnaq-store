@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getServerLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/seo";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 
@@ -21,7 +22,7 @@ export default async function NotFoundPage() {
             : "Sorry, we couldn't find the page or product you're looking for."}
         </p>
         <Link
-          href="/"
+          href={localizePath("/", locale)}
           className="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
         >
           {isRtl ? "العودة للصفحة الرئيسية" : "Back to Home"}

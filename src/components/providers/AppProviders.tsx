@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { usePathname, useRouter } from "next/navigation";
 import type { PublicStoreConfig } from "@/lib/config";
 import { ADMIN_LOCALE_COOKIE, LOCALE_COOKIE, UI_STRINGS, type Locale } from "@/lib/i18n";
+import { localizePath } from "@/lib/seo";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 
 // ---------------- Locale Context (Storefront) ----------------
@@ -156,6 +157,10 @@ export function AppProviders({
 
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [adminLocale, setAdminLocaleState] = useState<Locale>(initialAdminLocale);
+
+  useEffect(() => {
+    setLocaleState(initialLocale);
+  }, [initialLocale]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -229,6 +234,12 @@ export function AppProviders({
       if (!pathname.startsWith("/admin")) {
         document.documentElement.lang = next;
         document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+        const targetPath = localizePath(pathname, next);
+        const search = typeof window !== "undefined" ? window.location.search : "";
+        if (targetPath !== pathname) {
+          router.push(`${targetPath}${search}`);
+          return;
+        }
       }
       router.refresh();
     },

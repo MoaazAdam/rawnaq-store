@@ -56,10 +56,41 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async headers() {
+    const noindexHeaders = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+    ];
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/admin/:path*",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/checkout",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/orders/:path*",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/track",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/api/admin/:path*",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/api/auth/:path*",
+        headers: noindexHeaders,
+      },
+      {
+        source: "/api/orders/:path*",
+        headers: noindexHeaders,
       },
     ];
   },

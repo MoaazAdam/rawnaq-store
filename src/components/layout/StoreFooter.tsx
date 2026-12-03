@@ -5,6 +5,7 @@ import { MapPin, Clock, MessageCircle, Facebook, Store } from "lucide-react";
 import { DEPARTMENTS } from "@/lib/constants";
 import { useCart, useLocale } from "@/components/providers/AppProviders";
 import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel, translateArea } from "@/lib/i18n";
+import { getDepartmentSlug, localizePath } from "@/lib/seo";
 
 export function StoreFooter() {
   const { storeConfig: cfg } = useCart();
@@ -58,12 +59,12 @@ export function StoreFooter() {
 
           {/* Departments */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-[var(--fg)]">{t.storeDepartments}</h3>
+            <h2 className="text-sm font-bold text-[var(--fg)]">{t.storeDepartments}</h2>
             <ul className="grid grid-cols-2 gap-2 text-sm text-[var(--fg-muted)]">
               {DEPARTMENTS.map((d) => (
                 <li key={d.key}>
                   <Link
-                    href={`/?department=${d.key}#catalog`}
+                    href={localizePath(`/collections/${getDepartmentSlug(d.key)}`, locale)}
                     className="hover:text-[var(--accent)] transition"
                   >
                     {DEPARTMENT_TRANSLATIONS[d.key]?.[locale]?.label || d.label}
@@ -71,12 +72,12 @@ export function StoreFooter() {
                 </li>
               ))}
               <li>
-                <Link href="/orders" className="hover:text-[var(--accent)] transition">
+                <Link href={localizePath("/orders", locale)} className="hover:text-[var(--accent)] transition">
                   {isRtl ? "طلباتي" : "My Orders"}
                 </Link>
               </li>
               <li>
-                <Link href="/checkout" className="hover:text-[var(--accent)] transition">
+                <Link href={localizePath("/checkout", locale)} className="hover:text-[var(--accent)] transition">
                   {t.checkout}
                 </Link>
               </li>
@@ -85,7 +86,7 @@ export function StoreFooter() {
 
           {/* Branch Info */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-[var(--fg)]">{t.branchAndDelivery}</h3>
+            <h2 className="text-sm font-bold text-[var(--fg)]">{t.branchAndDelivery}</h2>
             <div className="space-y-2.5 text-sm text-[var(--fg-muted)]">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[var(--accent)] shrink-0 mt-1" />

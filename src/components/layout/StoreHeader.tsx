@@ -6,12 +6,13 @@ import { useState } from "react";
 import { useCart, useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
 import { DEPARTMENTS } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
+import { getDepartmentSlug, localizePath } from "@/lib/seo";
 import { GoogleLogo } from "./GoogleLogo";
 
 export function StoreHeader() {
   const { totalCount, setDrawerOpen } = useCart();
   const { customer, signInWithGoogle, signOutCustomer } = useCustomerAuth();
-  const { locale, setLocale, t } = useLocale();
+  const { locale, isRtl, setLocale, t } = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -24,12 +25,13 @@ export function StoreHeader() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               className="lg:hidden rounded-lg p-2 border border-[var(--border)] text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-              aria-label="فتح القائمة"
+              aria-label={isRtl ? "فتح القائمة" : "Toggle menu"}
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link href="/" className="flex items-center gap-2.5 group">
+            <Link href={localizePath("/", locale)} className="flex items-center gap-2.5 group">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm">
                 <Store className="w-5 h-5" />
               </div>
@@ -45,9 +47,12 @@ export function StoreHeader() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav
+            aria-label={isRtl ? "التنقل الرئيسي" : "Main navigation"}
+            className="hidden lg:flex items-center gap-1"
+          >
             <Link
-              href="/#catalog"
+              href={`${localizePath("/", locale)}#catalog`}
               className="px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
             >
               {t.allProducts}
@@ -55,7 +60,7 @@ export function StoreHeader() {
             {DEPARTMENTS.map((dept) => (
               <Link
                 key={dept.key}
-                href={`/?department=${dept.key}#catalog`}
+                href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
                 className="px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
               >
                 {DEPARTMENT_TRANSLATIONS[dept.key]?.[locale]?.label || dept.label}
@@ -78,7 +83,7 @@ export function StoreHeader() {
             {customer ? (
               <div className="hidden sm:inline-flex items-center gap-1.5">
                 <Link
-                  href="/orders"
+                  href={localizePath("/orders", locale)}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
                 >
                   <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
@@ -105,7 +110,7 @@ export function StoreHeader() {
                   <span>{locale === "ar" ? "دخول جوجل" : "Sign in"}</span>
                 </button>
                 <Link
-                  href="/orders"
+                  href={localizePath("/orders", locale)}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
                 >
                   <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
@@ -133,9 +138,12 @@ export function StoreHeader() {
 
         {/* Mobile Nav Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[var(--border)] py-3 space-y-1">
+          <nav
+            aria-label={isRtl ? "قائمة الهاتف" : "Mobile navigation"}
+            className="lg:hidden border-t border-[var(--border)] py-3 space-y-1"
+          >
             <Link
-              href="/#catalog"
+              href={`${localizePath("/", locale)}#catalog`}
               onClick={() => setMobileMenuOpen(false)}
               className="block rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
             >
@@ -144,7 +152,7 @@ export function StoreHeader() {
             {DEPARTMENTS.map((dept) => (
               <Link
                 key={dept.key}
-                href={`/?department=${dept.key}#catalog`}
+                href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
                 onClick={() => setMobileMenuOpen(false)}
                 className="block rounded-lg px-3 py-2 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
               >
@@ -152,7 +160,7 @@ export function StoreHeader() {
               </Link>
             ))}
             <Link
-              href="/orders"
+              href={localizePath("/orders", locale)}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--accent)] hover:bg-[var(--bg-subtle)]"
             >
@@ -186,7 +194,7 @@ export function StoreHeader() {
                 <span>{locale === "ar" ? "تسجيل الدخول بحساب جوجل" : "Sign in with Google"}</span>
               </button>
             )}
-          </div>
+          </nav>
         )}
       </div>
     </header>

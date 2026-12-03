@@ -4,26 +4,44 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { ProductDTO } from "@/lib/products";
-import { DEPARTMENTS } from "@/lib/constants";
+import { DEPARTMENTS, type DepartmentKey } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS, localizeProduct, translateCategory } from "@/lib/i18n";
 import { useLocale } from "@/components/providers/AppProviders";
 import { ProductCard } from "./ProductCard";
 
-export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDTO[] }) {
+export function CatalogBrowser({
+  initialProducts,
+  lockedDepartment,
+}: {
+  initialProducts: ProductDTO[];
+  lockedDepartment?: DepartmentKey;
+}) {
   const { locale, isRtl, t } = useLocale();
   const searchParams = useSearchParams();
-  const initialDept = searchParams.get("department") || "ALL";
+  const initialDept = lockedDepartment || searchParams.get("department") || "ALL";
+  const initialQuery = searchParams.get("q") || "";
 
   const [department, setDepartment] = useState<string>(initialDept);
   const [categoryType, setCategoryType] = useState<string>("ALL");
   const [availability, setAvailability] = useState<"all" | "in_stock">("all");
-  const [query, setQuery] = useState<string>("");
+  const [query, setQuery] = useState<string>(initialQuery);
 
   useEffect(() => {
+    if (lockedDepartment) {
+      setDepartment(lockedDepartment);
+      return;
+    }
     const paramDept = searchParams.get("department");
     if (paramDept) {
       setDepartment(paramDept);
       setCategoryType("ALL");
+    }
+  }, [searchParams, lockedDepartment]);
+
+  useEffect(() => {
+    const paramQ = searchParams.get("q");
+    if (paramQ !== null) {
+      setQuery(paramQ);
     }
   }, [searchParams]);
 
@@ -61,18 +79,24 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
             <span>{t.curatedCollection}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--fg)]">
-            {t.browseStoreProducts}
+            {lockedDepartment
+              ? DEPARTMENT_TRANSLATIONS[lockedDepartment]?.[locale]?.label || t.browseStoreProducts
+              : t.browseStoreProducts}
           </h2>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
           <div className="relative flex-1 sm:w-72">
+            <label htmlFor="catalog-search" className="sr-only">
+              {t.searchPlaceholder}
+            </label>
             <Search
               className={`w-4 h-4 text-[var(--fg-muted)] absolute top-1/2 -translate-y-1/2 pointer-events-none ${
                 isRtl ? "right-3.5" : "left-3.5"
               }`}
             />
             <input
+              id="catalog-search"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -85,6 +109,7 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
 
           <button
             type="button"
+            aria-pressed={availability === "in_stock"}
             onClick={() =>
               setAvailability((prev) => (prev === "all" ? "in_stock" : "all"))
             }
@@ -100,44 +125,48 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
         </div>
       </div>
 
-      {/* Department Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setDepartment("ALL");
-            setCategoryType("ALL");
-          }}
-          className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-            department === "ALL"
-              ? "bg-[var(--fg)] text-[var(--bg)] shadow-sm"
-              : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
-          }`}
-        >
-          {t.all} ({initialProducts.length})
-        </button>
+      {/* Department Tabs (shown when browsing full catalog) */}
+      {!lockedDepartment && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={department === "ALL"}
+            onClick={() => {
+              setDepartment("ALL");
+              setCategoryType("ALL");
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              department === "ALL"
+                ? "bg-[var(--fg)] text-[var(--bg)] shadow-sm"
+                : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            }`}
+          >
+            {t.all} ({initialProducts.length})
+          </button>
 
-        {DEPARTMENTS.map((dept) => {
-          const count = initialProducts.filter((p) => p.department === dept.key).length;
-          return (
-            <button
-              key={dept.key}
-              type="button"
-              onClick={() => {
-                setDepartment(dept.key);
-                setCategoryType("ALL");
-              }}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                department === dept.key
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm"
-                  : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              {DEPARTMENT_TRANSLATIONS[dept.key]?.[locale]?.label || dept.label} ({count})
-            </button>
-          );
-        })}
-      </div>
+          {DEPARTMENTS.map((dept) => {
+            const count = initialProducts.filter((p) => p.department === dept.key).length;
+            return (
+              <button
+                key={dept.key}
+                type="button"
+                aria-pressed={department === dept.key}
+                onClick={() => {
+                  setDepartment(dept.key);
+                  setCategoryType("ALL");
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                  department === dept.key
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm"
+                    : "bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                {DEPARTMENT_TRANSLATIONS[dept.key]?.[locale]?.label || dept.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Category Chips */}
       {availableCategories.length > 0 && (
@@ -145,6 +174,7 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
           <span className="text-xs font-semibold text-[var(--fg-muted)] me-1">{t.typeLabel}</span>
           <button
             type="button"
+            aria-pressed={categoryType === "ALL"}
             onClick={() => setCategoryType("ALL")}
             className={`rounded-full px-3 py-1 text-xs font-medium transition ${
               categoryType === "ALL"
@@ -158,6 +188,7 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
             <button
               key={cat}
               type="button"
+              aria-pressed={categoryType === cat}
               onClick={() => setCategoryType(cat)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 categoryType === cat
@@ -183,7 +214,7 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
           <button
             type="button"
             onClick={() => {
-              setDepartment("ALL");
+              if (!lockedDepartment) setDepartment("ALL");
               setCategoryType("ALL");
               setAvailability("all");
               setQuery("");
@@ -195,8 +226,8 @@ export function CatalogBrowser({ initialProducts }: { initialProducts: ProductDT
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {filteredProducts.map((product, index) => (
+            <ProductCard key={product.id} product={product} priority={index < 4} />
           ))}
         </div>
       )}

@@ -1,17 +1,63 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { MapPin, Clock, MessageCircle, ArrowLeft, ArrowRight, Sparkles, ShieldCheck, Truck } from "lucide-react";
+import type { Metadata } from "next";
+import { MapPin, Clock, MessageCircle, ArrowLeft, ArrowRight, Sparkles, ShieldCheck, Truck, HelpCircle } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { serializeProduct } from "@/lib/products";
 import { getPublicStoreConfig } from "@/lib/config";
 import { DEPARTMENTS } from "@/lib/constants";
 import { getServerLocale } from "@/lib/i18n-server";
 import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel, translateArea, UI_STRINGS } from "@/lib/i18n";
+import {
+  buildAlternates,
+  buildCollectionJsonLd,
+  buildFaqJsonLd,
+  buildOrganizationJsonLd,
+  buildWebsiteJsonLd,
+  getDepartmentSlug,
+  getStoreFaqs,
+  localizePath,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { CatalogBrowser } from "@/components/store/CatalogBrowser";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const storeConfig = getPublicStoreConfig();
+  const isAr = locale === "ar";
+  const pageUrl = toAbsoluteUrl(localizePath("/", locale));
+
+  const title = isAr
+    ? `${storeConfig.storeName} | أزياء عصرية ومفروشات راقية في القاهرة`
+    : `${storeConfig.storeName} | Ready-to-Wear Fashion & Fine Bedding in Cairo`;
+  const description = isAr
+    ? "تصفح تشكيلة رَونق للملابس الجاهزة (رجالي، حريمي، أطفال)، المفروشات القطنية المصرية، والأحذية. استلام مجاني من فرع مدينة نصر أو توصيل محلي."
+    : "Shop Rawnaq's curated collection of Men's, Women's, and Kids' apparel, Egyptian cotton bedding, and footwear with free Nasr City pickup or local Cairo delivery.";
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: buildAlternates("/", locale),
+    openGraph: {
+      title,
+      description,
+      url: pageUrl,
+      type: "website",
+      locale: isAr ? "ar_EG" : "en_US",
+      alternateLocale: isAr ? ["en_US"] : ["ar_EG"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export default async function HomePage() {
   const storeConfig = getPublicStoreConfig();
@@ -33,9 +79,25 @@ export default async function HomePage() {
   const addressDisplay = isRtl
     ? storeConfig.address
     : "Nasr City, Cairo — Main Shopping District (Demo Branch)";
+  const storeFaqs = getStoreFaqs(storeConfig, locale);
+  const currencyLabel = getCurrencyLabel(locale, storeConfig.currencyLabel);
+
+  const structuredData = [
+    buildOrganizationJsonLd(storeConfig, locale),
+    buildWebsiteJsonLd(storeConfig, locale),
+    buildCollectionJsonLd({
+      title: t.brandFull,
+      description: t.heroDesc,
+      path: "/",
+      products,
+      locale,
+    }),
+    buildFaqJsonLd(storeFaqs),
+  ];
 
   return (
     <div className="min-h-screen flex flex-col">
+      <JsonLd data={structuredData} />
       <StoreHeader />
 
       <main className="flex-1">
@@ -86,8 +148,7 @@ export default async function HomePage() {
                   <div className="flex items-center gap-2.5 text-xs text-[var(--fg-muted)]">
                     <Truck className="w-4 h-4 text-[var(--accent)] shrink-0" />
                     <span>
-                      {t.deliveryInside} {areas} ({storeConfig.deliveryFeeEgp}{" "}
-                      {getCurrencyLabel(locale, storeConfig.currencyLabel)})
+                      {t.deliveryInside} {areas} ({storeConfig.deliveryFeeEgp} {currencyLabel})
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-[var(--fg-muted)]">
@@ -104,7 +165,7 @@ export default async function HomePage() {
                   return (
                     <Link
                       key={dept.key}
-                      href={`/?department=${dept.key}#catalog`}
+                      href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
                       className={`group rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-all hover:border-[var(--accent)] hover:shadow-md ${
                         index === 4 ? "col-span-2" : ""
                       }`}
@@ -146,6 +207,58 @@ export default async function HomePage() {
           <CatalogBrowser initialProducts={products} />
         </Suspense>
 
+        {/* Store Facts & FAQ (GEO Citability) */}
+        <section
+          aria-labelledby="store-faq-heading"
+          className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12"
+        >
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  <span>{isRtl ? "دليل التسوق والأسئلة الشائعة" : "Shopping Guide & FAQs"}</span>
+                </div>
+                <h2 id="store-faq-heading" className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
+                  {isRtl ? `كل ما تحتاج معرفته عن ${storeConfig.shortName}` : `Everything You Need to Know About ${storeConfig.shortName}`}
+                </h2>
+              </div>
+              <dl className="flex flex-wrap gap-4 text-xs">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2">
+                  <dt className="text-[var(--fg-muted)]">{isRtl ? "الاستلام من الفرع" : "In-Store Pickup"}</dt>
+                  <dd className="font-bold text-[var(--fg)]">{isRtl ? "مجاناً (0 ج.م)" : "Free (0 EGP)"}</dd>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2">
+                  <dt className="text-[var(--fg-muted)]">{isRtl ? "رسوم التوصيل" : "Local Delivery"}</dt>
+                  <dd className="font-bold text-[var(--fg)]">
+                    {storeConfig.deliveryFeeEgp} {currencyLabel}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2">
+                  <dt className="text-[var(--fg-muted)]">{isRtl ? "المناطق المغطاة" : "Zones"}</dt>
+                  <dd className="font-bold text-[var(--fg)]">{areas}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {storeFaqs.map((faq) => (
+                <article
+                  key={faq.question}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5 space-y-2"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--fg)]">
+                    {faq.question}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
+                    {faq.answer}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Branch & Contact Strip */}
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-14">
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
@@ -176,7 +289,7 @@ export default async function HomePage() {
                 </span>
               </a>
               <Link
-                href="/orders"
+                href={localizePath("/orders", locale)}
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
               >
                 <span>{isRtl ? "متابعة طلباتي" : "My Orders"}</span>

@@ -1,12 +1,25 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { serializeProduct } from "@/lib/products";
+import { getPublicStoreConfig } from "@/lib/config";
 import { getServerLocale } from "@/lib/i18n-server";
+import { DEPARTMENT_TRANSLATIONS, localizeProduct } from "@/lib/i18n";
+import {
+  buildAlternates,
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildProductJsonLd,
+  getDepartmentSlug,
+  getProductFaqs,
+  localizePath,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
 import { ProductCard } from "@/components/store/ProductCard";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -17,17 +30,53 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
-  const product = await prisma.product.findFirst({
+  const locale = await getServerLocale();
+  const isAr = locale === "ar";
+
+  const dbProduct = await prisma.product.findFirst({
     where: { OR: [{ slug: decoded }, { id: decoded }] },
-    select: { title: true, description: true },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
   });
 
-  if (!product) {
-    return { title: "المنتج غير موجود" };
+  if (!dbProduct) {
+    return {
+      title: isAr ? "المنتج غير موجود" : "Product Not Found",
+      robots: { index: false, follow: false },
+    };
   }
+
+  const product = serializeProduct(dbProduct);
+  const localized = localizeProduct(product, locale);
+  const canonicalBasePath = `/products/${product.slug}`;
+  const pageUrl = toAbsoluteUrl(localizePath(canonicalBasePath, locale));
+  const description = localized.description.slice(0, 155);
+  const primaryImages =
+    product.images.length > 0
+      ? product.images.map((img) => ({
+          url: toAbsoluteUrl(img.url),
+          alt: isAr ? img.alt || localized.title : localized.title,
+        }))
+      : [{ url: toAbsoluteUrl("/opengraph-image"), alt: localized.title }];
+
   return {
-    title: product.title,
-    description: product.description.slice(0, 155),
+    title: localized.title,
+    description,
+    alternates: buildAlternates(canonicalBasePath, locale),
+    openGraph: {
+      title: localized.title,
+      description,
+      url: pageUrl,
+      type: "website",
+      locale: isAr ? "ar_EG" : "en_US",
+      alternateLocale: isAr ? ["en_US"] : ["ar_EG"],
+      images: primaryImages,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: localized.title,
+      description,
+      images: primaryImages.map((img) => img.url),
+    },
   };
 }
 
@@ -38,6 +87,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
+  const locale = await getServerLocale();
 
   const dbProduct = await prisma.product.findFirst({
     where: { OR: [{ slug: decoded }, { id: decoded }] },
@@ -48,7 +98,14 @@ export default async function ProductPage({
     notFound();
   }
 
+  // Enforce canonical slug URL when accessed by product ID
+  if (decoded !== dbProduct.slug) {
+    permanentRedirect(localizePath(`/products/${dbProduct.slug}`, locale));
+  }
+
   const product = serializeProduct(dbProduct);
+  const localized = localizeProduct(product, locale);
+  const storeConfig = getPublicStoreConfig();
 
   const relatedDb = await prisma.product.findMany({
     where: {
@@ -61,10 +118,24 @@ export default async function ProductPage({
   });
 
   const related = relatedDb.map(serializeProduct);
-  const locale = await getServerLocale();
+  const deptLabel =
+    DEPARTMENT_TRANSLATIONS[product.department]?.[locale]?.label || product.department;
+  const deptSlug = getDepartmentSlug(product.department);
+  const productFaqs = getProductFaqs(product, storeConfig, locale);
+
+  const structuredData = [
+    buildBreadcrumbJsonLd([
+      { name: locale === "ar" ? "الرئيسية" : "Home", path: localizePath("/", locale) },
+      { name: deptLabel, path: localizePath(`/collections/${deptSlug}`, locale) },
+      { name: localized.title, path: localizePath(`/products/${product.slug}`, locale) },
+    ]),
+    buildProductJsonLd({ product, locale, storeConfig }),
+    buildFaqJsonLd(productFaqs),
+  ];
 
   return (
     <div className="min-h-screen flex flex-col">
+      <JsonLd data={structuredData} />
       <StoreHeader />
       <main className="flex-1">
         <ProductDetailClient product={product} />

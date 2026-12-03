@@ -5,15 +5,25 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
 import type { ProductDTO } from "@/lib/products";
 import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel, localizeProduct, translateColor } from "@/lib/i18n";
+import { optimizeImageUrl } from "@/lib/media";
+import { localizePath } from "@/lib/seo";
 import { useCart, useLocale } from "@/components/providers/AppProviders";
 
-export function ProductCard({ product }: { product: ProductDTO }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: ProductDTO;
+  priority?: boolean;
+}) {
   const { storeConfig } = useCart();
-  const { locale, t } = useLocale();
+  const { locale, isRtl, t } = useLocale();
   const localized = localizeProduct(product, locale);
   const [imageIdx, setImageIdx] = useState(0);
   const images = product.images.length > 0 ? product.images : [];
-  const activeImage = images[imageIdx]?.url || "/api/media/seed/placeholder.jpg";
+  const activeImage = optimizeImageUrl(images[imageIdx]?.url, 700);
+  const productHref = localizePath(`/products/${product.slug}`, locale);
+  const fallbackAlt = `${localized.title} — ${localized.categoryType}`;
 
   const nextImage = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -32,14 +42,18 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   return (
     <article className="group flex flex-col rounded-xl sm:rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden transition-all duration-300 hover:border-[var(--accent)]/60 hover:shadow-lg">
       {/* Image Gallery Preview */}
-      <Link href={`/products/${product.slug}`} className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-subtle)]">
+      <Link href={productHref} className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-subtle)]">
         <img
           src={activeImage}
-          alt={images[imageIdx]?.alt || product.title}
+          alt={locale === "ar" ? images[imageIdx]?.alt || fallbackAlt : fallbackAlt}
+          width={600}
+          height={750}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
+          decoding="async"
           className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
             !product.inStock ? "opacity-65 grayscale-[30%]" : ""
           }`}
-          loading="lazy"
         />
 
         {/* Availability Badge */}
@@ -64,7 +78,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
             <button
               type="button"
               onClick={prevImage}
-              aria-label="الصورة السابقة"
+              aria-label={isRtl ? "الصورة السابقة" : "Previous image"}
               className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition hover:bg-black/75"
             >
               <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -72,7 +86,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
             <button
               type="button"
               onClick={nextImage}
-              aria-label="الصورة التالية"
+              aria-label={isRtl ? "الصورة التالية" : "Next image"}
               className="absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition hover:bg-black/75"
             >
               <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -88,7 +102,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
                     e.stopPropagation();
                     setImageIdx(i);
                   }}
-                  aria-label={`عرض صورة ${i + 1}`}
+                  aria-label={isRtl ? `عرض صورة ${i + 1}` : `View image ${i + 1}`}
                   className={`h-1 sm:h-1.5 rounded-full transition-all ${
                     i === imageIdx ? "w-4 sm:w-5 bg-white" : "w-1 sm:w-1.5 bg-white/55"
                   }`}
@@ -105,7 +119,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           <div className="text-[10px] sm:text-[11px] font-medium text-[var(--accent)]">
             {DEPARTMENT_TRANSLATIONS[product.department]?.[locale]?.label || product.department}
           </div>
-          <Link href={`/products/${product.slug}`}>
+          <Link href={productHref}>
             <h3 className="text-xs sm:text-base font-bold text-[var(--fg)] line-clamp-1 hover:text-[var(--accent)] transition-colors">
               {localized.title}
             </h3>
@@ -163,7 +177,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
             </div>
 
             <Link
-              href={`/products/${product.slug}`}
+              href={productHref}
               className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] px-2 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-[var(--fg)] transition"
             >
               <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { useCart, useLocale } from "@/components/providers/AppProviders";
 import { formatCurrency, localizeProduct, translateColor } from "@/lib/i18n";
+import { optimizeImageUrl } from "@/lib/media";
+import { localizePath } from "@/lib/seo";
 
 export function CartDrawer() {
   const {
@@ -78,13 +80,17 @@ export function CartDrawer() {
                 className="flex gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3"
               >
                 <Link
-                  href={`/products/${item.slug}`}
+                  href={localizePath(`/products/${item.slug}`, locale)}
                   onClick={() => setDrawerOpen(false)}
                   className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-subtle)]"
                 >
                   <img
-                    src={item.image}
+                    src={optimizeImageUrl(item.image, 200)}
                     alt={displayTitle}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </Link>
@@ -93,7 +99,7 @@ export function CartDrawer() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Link
-                        href={`/products/${item.slug}`}
+                        href={localizePath(`/products/${item.slug}`, locale)}
                         onClick={() => setDrawerOpen(false)}
                         className="text-sm font-semibold text-[var(--fg)] line-clamp-1 hover:text-[var(--accent)]"
                       >
@@ -194,7 +200,7 @@ export function CartDrawer() {
                 : `Choose free in-store pickup or delivery (${storeConfig.deliveryFeeEgp} EGP) at checkout.`}
             </p>
             <Link
-              href="/checkout"
+              href={localizePath("/checkout", locale)}
               onClick={() => setDrawerOpen(false)}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 transition shadow-sm"
             >

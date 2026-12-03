@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Rawnaq product placeholder">
+  <rect width="800" height="1000" fill="#f2ede4" />
+  <rect x="48" y="48" width="704" height="904" rx="32" fill="#faf8f5" stroke="#e6dfd3" stroke-width="2" />
+  <g transform="translate(400 455)" fill="none" stroke="#9b7338" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-72 -28 L-48 -72 L48 -72 L72 -28 L72 64 C72 72.837 64.837 80 56 80 L-56 80 C-64.837 80 -72 72.837 -72 64 Z" fill="#f3eadc" />
+    <path d="M-72 -28 L72 -28" />
+    <path d="M-28 -8 C-28 16 28 16 28 -8" />
+  </g>
+  <text x="400" y="590" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" fill="#181613">
+    Rawnaq — رَونق
+  </text>
+</svg>
