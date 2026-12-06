@@ -48,6 +48,16 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 - **Storage Abstraction Layer (`StorageAdapter`):**
   - Supports **Cloudinary** (cloud CDN with signed REST uploads & automatic cleanup on product delete) and **Local Storage** out of the box.
 
+### 🔍 SEO, GEO & Bilingual Routing
+- **Deterministic Locale URLs (`src/middleware.ts`):** Arabic (`ar`) serves at canonical root paths (`/`, `/products/[slug]`, `/collections/[department]`), English (`en`) serves under `/en/...`, and `/ar/...` redirects (`308`) to unprefixed canonical URLs.
+- **Department Collection Pages (`/collections/[department]`):** Dedicated indexable pages for `men`, `women`, `kids`, `furnishings`, and `footwear` with localized metadata, `hreflang` alternates (`ar-EG`, `ar`, `en`, `x-default`), and `CollectionPage` / `ItemList` JSON-LD.
+- **Structured Data (`src/lib/seo.ts`, `src/components/seo/JsonLd.tsx`):** Dynamic JSON-LD schemas for `Organization` / `ClothingStore`, `WebSite`, `Product` (with `Offer`, pricing, and stock status), `BreadcrumbList`, and `FAQPage`.
+- **Crawling, PWA & AI-Search Discovery:**
+  - Dynamic `/sitemap.xml` (`src/app/sitemap.ts`) with bilingual alternates and product images.
+  - Dynamic `/robots.txt` (`src/app/robots.ts`) allowing public storefront/media routes for search & AI crawlers (`Googlebot`, `Bingbot`, `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `Google-Extended`, `ClaudeBot`, `Applebot-Extended`) while disallowing `/admin`, `/checkout`, `/orders`, `/track`, and private APIs.
+  - Dynamic `/llms.txt` (`src/app/llms.txt/route.ts`) exposing store facts, delivery zones, policies, departments, and live catalog items.
+  - Dynamic PWA `manifest.webmanifest`, `icon`, `apple-icon`, `opengraph-image`, `noindex` layouts on private routes (`/admin`, `/checkout`, `/orders`), and Google Search Console verification (`public/google0bbee7bad0aed7d0.html`).
+
 ---
 
 ## 🛠️ Tech Stack
@@ -86,5 +96,5 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 4. **Run development server & tests:**
    ```bash
    npm run dev
-   npm test
+   npm test       # Runs Vitest suite (including tests/seo.test.ts)
    ```
