@@ -11,7 +11,11 @@ export default async function ProtectedAdminLayout({
   const session = await requireAdminPageSession();
 
   return (
-    <AdminShell adminName={session.name} adminEmail={session.email}>
+    <AdminShell
+      adminName={session.name}
+      adminEmail={session.email}
+      adminRole={session.role}
+    >
       {children}
     </AdminShell>
   );

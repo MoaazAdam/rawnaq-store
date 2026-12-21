@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { serializeProduct } from "@/lib/products";
+import { loadProductStatsMap, serializeProduct } from "@/lib/products";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -31,11 +31,16 @@ export async function GET(request: Request) {
 
   const products = await prisma.product.findMany({
     where,
-    include: { images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: true,
+    },
     orderBy: [{ inStock: "desc" }, { createdAt: "desc" }],
   });
 
+  const statsMap = await loadProductStatsMap(products.map((p) => p.id));
+
   return NextResponse.json({
-    products: products.map(serializeProduct),
+    products: products.map((p) => serializeProduct(p, statsMap.get(p.id))),
   });
 }

@@ -21,6 +21,7 @@ import {
 } from "@/lib/constants";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
+import { ColorSwatchPicker } from "./ColorSwatchPicker";
 
 interface ProductFormModalProps {
   initialProduct: ProductDTO | null;
@@ -42,6 +43,9 @@ export function ProductFormModal({
   const [title, setTitle] = useState(initialProduct?.title || "");
   const [description, setDescription] = useState(initialProduct?.description || "");
   const [price, setPrice] = useState(initialProduct ? String(initialProduct.price) : "");
+  const [compareAtPrice, setCompareAtPrice] = useState(
+    initialProduct?.compareAtPrice ? String(initialProduct.compareAtPrice) : ""
+  );
   const [department, setDepartment] = useState<DepartmentKey>(
     (initialProduct?.department as DepartmentKey) || "MEN"
   );
@@ -70,24 +74,25 @@ export function ProductFormModal({
   });
   const [customSizeInput, setCustomSizeInput] = useState("");
 
-  const [images, setImages] = useState<Array<{ url: string; alt: string; color: string }>>(() => {
+  const [images, setImages] = useState<Array<{ url: string; alt: string; color: string; colorHex: string }>>(() => {
     if (!initialProduct) return [];
     const fallbackSingleColor =
       initialProduct.images.length === 1 &&
       initialProduct.colors.length === 1 &&
       !initialProduct.colors[0].imageUrl
-        ? initialProduct.colors[0].name
-        : "";
+        ? initialProduct.colors[0]
+        : null;
     return initialProduct.images.map((i) => {
       const matched = initialProduct.colors.find((c) => c.imageUrl === i.url);
       return {
         url: i.url,
         alt: i.alt,
-        color: matched?.name || fallbackSingleColor,
+        color: matched?.name || fallbackSingleColor?.name || "",
+        colorHex: matched?.hex || fallbackSingleColor?.hex || "",
       };
     });
   });
-  const [standaloneColors, setStandaloneColors] = useState<string[]>(() => {
+  const [standaloneColors, setStandaloneColors] = useState<Array<{ name: string; hex: string }>>(() => {
     if (!initialProduct) return [];
     const linkedImageUrls = new Set(initialProduct.images.map((i) => i.url));
     const singleFallback =
@@ -97,9 +102,20 @@ export function ProductFormModal({
     if (singleFallback) return [];
     return initialProduct.colors
       .filter((c) => !c.imageUrl || !linkedImageUrls.has(c.imageUrl))
-      .map((c) => c.name);
+      .map((c) => ({ name: c.name, hex: c.hex || "" }));
   });
   const [newColorName, setNewColorName] = useState("");
+  const [newColorHex, setNewColorHex] = useState("");
+  const [bulkStockQty, setBulkStockQty] = useState("10");
+  const [variantStockMap, setVariantStockMap] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    if (initialProduct?.variants) {
+      for (const v of initialProduct.variants) {
+        map[`${v.size}::${v.color}`] = v.stockQuantity;
+      }
+    }
+    return map;
+  });
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +145,7 @@ export function ProductFormModal({
         url: f.url,
         alt: title || "صورة منتج",
         color: "",
+        colorHex: "",
       }));
       setImages((prev) => [...prev, ...added]);
       showToast("تم رفع الصور بنجاح", "success");
@@ -159,12 +176,13 @@ export function ProductFormModal({
     const cleaned = newColorName.trim();
     if (!cleaned) return;
     const alreadyInImages = images.some((img) => img.color.trim() === cleaned);
-    if (alreadyInImages || standaloneColors.includes(cleaned)) {
+    if (alreadyInImages || standaloneColors.some((c) => c.name === cleaned)) {
       showToast("هذا اللون مضاف بالفعل", "error");
       return;
     }
-    setStandaloneColors((prev) => [...prev, cleaned]);
+    setStandaloneColors((prev) => [...prev, { name: cleaned, hex: newColorHex }]);
     setNewColorName("");
+    setNewColorHex("");
   };
 
   const moveImage = (idx: number, dir: -1 | 1) => {
@@ -191,16 +209,34 @@ export function ProductFormModal({
       const cName = img.color.trim();
       if (cName && !seenColorNames.has(cName)) {
         seenColorNames.add(cName);
-        combinedColors.push({ name: cName, imageUrl: img.url });
+        combinedColors.push({
+          name: cName,
+          hex: img.colorHex || "",
+          imageUrl: img.url,
+        });
       }
     }
-    for (const cName of standaloneColors) {
-      const trimmed = cName.trim();
+    for (const cItem of standaloneColors) {
+      const trimmed = cItem.name.trim();
       if (trimmed && !seenColorNames.has(trimmed)) {
         seenColorNames.add(trimmed);
-        combinedColors.push({ name: trimmed });
+        combinedColors.push({
+          name: trimmed,
+          hex: cItem.hex || "",
+        });
       }
     }
+
+    const matrixSizes = sizes.length > 0 ? sizes : [""];
+    const matrixColors = combinedColors.length > 0 ? combinedColors.map((c) => c.name) : [""];
+    const variantsPayload = matrixSizes.flatMap((size) =>
+      matrixColors.map((color) => ({
+        size,
+        color,
+        stockQuantity: variantStockMap[`${size}::${color}`] ?? 10,
+        lowStockThreshold: 3,
+      }))
+    );
 
     const usePerSize = perSizePricing && sizes.length > 0;
     const parsedSizePrices: Record<string, number> = {};
@@ -235,6 +271,7 @@ export function ProductFormModal({
           title,
           description,
           price: computedPrice,
+          compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
           department,
           categoryType,
           inStock,
@@ -243,6 +280,7 @@ export function ProductFormModal({
           sizes,
           sizePrices: usePerSize ? parsedSizePrices : {},
           colors: combinedColors,
+          variants: variantsPayload,
           images: images.map((img) => ({ url: img.url, alt: img.alt })),
         }),
       });
@@ -559,15 +597,27 @@ export function ProductFormModal({
                 ))}
               </div>
             ) : (
-              <input
-                type="number"
-                required
-                min={1}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="450"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="450"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  value={compareAtPrice}
+                  onChange={(e) => setCompareAtPrice(e.target.value)}
+                  placeholder={
+                    isAdminRtl ? "السعر قبل الخصم (اختياري)" : "Original Price (optional)"
+                  }
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
+                />
+              </div>
             )}
           </div>
 
@@ -618,10 +668,22 @@ export function ProductFormModal({
                         {isAdminRtl ? "رئيسية" : "Primary"}
                       </span>
                     )}
-                    <div className="p-1.5 border-t border-[var(--border)] bg-[var(--bg)]">
+                    <div className="p-1.5 border-t border-[var(--border)] bg-[var(--bg)] flex items-center gap-1.5">
+                      <ColorSwatchPicker
+                        value={img.colorHex}
+                        isRtl={isAdminRtl}
+                        onChange={(hex) =>
+                          setImages((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, colorHex: hex } : item
+                            )
+                          )
+                        }
+                      />
                       <input
                         type="text"
                         dir="ltr"
+                        autoComplete="off"
                         value={img.color}
                         onChange={(e) =>
                           setImages((prev) =>
@@ -630,8 +692,8 @@ export function ProductFormModal({
                             )
                           )
                         }
-                        placeholder={isAdminRtl ? "لون الصورة (اختياري)" : "Color name (optional)"}
-                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-left text-[var(--fg)]"
+                        placeholder={isAdminRtl ? "لون الصورة" : "Color name"}
+                        className="w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 text-[11px] text-left text-[var(--fg)]"
                       />
                     </div>
                     <div className="flex items-center justify-between p-1.5 bg-[var(--bg-elevated)]">
@@ -687,9 +749,15 @@ export function ProductFormModal({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ColorSwatchPicker
+                value={newColorHex}
+                isRtl={isAdminRtl}
+                onChange={setNewColorHex}
+              />
               <input
                 type="text"
                 dir="ltr"
+                autoComplete="off"
                 value={newColorName}
                 onChange={(e) => setNewColorName(e.target.value)}
                 onKeyDown={(e) => {
@@ -713,16 +781,22 @@ export function ProductFormModal({
 
             {standaloneColors.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {standaloneColors.map((name) => (
+                {standaloneColors.map((c) => (
                   <span
-                    key={name}
+                    key={c.name}
                     className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold"
                   >
-                    <span>{name}</span>
+                    {c.hex && (
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border border-black/20"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    )}
+                    <span>{c.name}</span>
                     <button
                       type="button"
                       onClick={() =>
-                        setStandaloneColors((prev) => prev.filter((item) => item !== name))
+                        setStandaloneColors((prev) => prev.filter((item) => item.name !== c.name))
                       }
                       className="text-rose-500"
                     >
@@ -732,6 +806,80 @@ export function ProductFormModal({
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Per-Variant Inventory Matrix */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[var(--fg)]">
+                {isAdminRtl ? "المخزون لكل مقاس ولون" : "Per-Variant Inventory"}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  value={bulkStockQty}
+                  onChange={(e) => setBulkStockQty(e.target.value)}
+                  className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const qty = Math.max(0, Number(bulkStockQty) || 0);
+                    const allColorNames = Array.from(
+                      new Set([
+                        ...images.map((i) => i.color.trim()).filter(Boolean),
+                        ...standaloneColors.map((c) => c.name.trim()).filter(Boolean),
+                      ])
+                    );
+                    const mSizes = sizes.length > 0 ? sizes : [""];
+                    const mColors = allColorNames.length > 0 ? allColorNames : [""];
+                    const next: Record<string, number> = {};
+                    for (const s of mSizes) {
+                      for (const c of mColors) {
+                        next[`${s}::${c}`] = qty;
+                      }
+                    }
+                    setVariantStockMap(next);
+                  }}
+                  className="rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-bold hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition"
+                >
+                  {isAdminRtl ? "تطبيق الكمية على الكل" : "Apply qty to all"}
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+              {(sizes.length > 0 ? sizes : [""]).flatMap((size) => {
+                const cNames = Array.from(
+                  new Set([
+                    ...images.map((i) => i.color.trim()).filter(Boolean),
+                    ...standaloneColors.map((c) => c.name.trim()).filter(Boolean),
+                  ])
+                );
+                return (cNames.length > 0 ? cNames : [""]).map((color) => {
+                  const key = `${size}::${color}`;
+                  return (
+                    <div key={key} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-[11px]">
+                      <span className="truncate font-semibold">
+                        {[size, color].filter(Boolean).join(" / ") || "Default"}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={variantStockMap[key] ?? 10}
+                        onChange={(e) =>
+                          setVariantStockMap((prev) => ({
+                            ...prev,
+                            [key]: Math.max(0, Number(e.target.value) || 0),
+                          }))
+                        }
+                        className="w-14 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-center"
+                      />
+                    </div>
+                  );
+                });
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] pt-4">

@@ -4,7 +4,7 @@ export interface SavedClientOrder {
   savedAt: string;
 }
 
-const SAVED_ORDERS_KEY = "tasaheel_orders_v1";
+const SAVED_ORDERS_KEY = "rawnaq_orders_v1";
 
 export function getSavedClientOrders(): SavedClientOrder[] {
   if (typeof window === "undefined") return [];

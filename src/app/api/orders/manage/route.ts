@@ -12,6 +12,8 @@ import {
   serializeCustomerOrder,
 } from "@/lib/orders";
 import { getProductUnitPrice, serializeProduct } from "@/lib/products";
+import { restoreVariantStock } from "@/lib/inventory";
+import { buildPaymentNotification, createCustomerNotification } from "@/lib/notifications";
 
 const manageOrderSchema = z.discriminatedUnion("action", [
   z.object({
@@ -75,6 +77,7 @@ export async function PATCH(request: Request) {
       customerPhone: phone,
     },
     include: {
+      pickupBranch: true,
       items: {
         include: {
           product: {
@@ -100,17 +103,58 @@ export async function PATCH(request: Request) {
   }
 
   if (data.action === "CANCEL") {
-    const cancelled = await prisma.order.update({
-      where: { id: order.id },
-      data: { status: "CANCELLED" },
-      include: {
-        items: { include: { product: true } },
-      },
+    const isPaid = order.paymentStatus === "PAID";
+    const nextPaymentStatus = isPaid ? "REFUND_PENDING" : order.paymentStatus;
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      await restoreVariantStock(
+        order.items
+          .filter((i) => i.productId)
+          .map((i) => ({
+            productId: i.productId as string,
+            size: i.selectedSize,
+            color: i.selectedColor,
+            quantity: i.quantity,
+          })),
+        tx
+      );
+
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: "CANCELLED",
+          paymentStatus: nextPaymentStatus,
+        },
+        include: {
+          pickupBranch: true,
+          items: { include: { product: true } },
+        },
+      });
+
+      if (order.customerUserId && isPaid) {
+        const payNotif = buildPaymentNotification({
+          referenceCode: order.referenceCode,
+          paymentStatus: "REFUND_PENDING",
+        });
+        await createCustomerNotification(
+          {
+            customerUserId: order.customerUserId,
+            orderId: order.id,
+            type: "PAYMENT_UPDATE",
+            ...payNotif,
+            href: "/orders",
+          },
+          tx
+        );
+      }
+
+      return updated;
     });
     return NextResponse.json({ order: serializeCustomerOrder(cancelled) });
   }
 
   // UPDATE_ITEMS
+  const isPaidOrder = order.paymentStatus === "PAID";
   const existingItemMap = new Map(order.items.map((item) => [item.id, item]));
   const updates: Array<{
     itemId: string;
@@ -135,6 +179,14 @@ export async function PATCH(request: Request) {
       );
     }
 
+    // PAID orders disallow quantity changes directly from /orders
+    if (isPaidOrder && incoming.quantity !== existing.quantity) {
+      return NextResponse.json(
+        { error: "الطلب مدفوع بالفعل — لا يمكن تغيير الكمية مباشرة. يمكنك تقديم طلب استرجاع/استبدال." },
+        { status: 400 }
+      );
+    }
+
     const serializedProd = serializeProduct(existing.product);
     if (serializedProd.sizes.length > 0 && !serializedProd.sizes.includes(incoming.selectedSize)) {
       return NextResponse.json(
@@ -142,21 +194,9 @@ export async function PATCH(request: Request) {
         { status: 400 }
       );
     }
-    if (serializedProd.sizes.length === 0 && incoming.selectedSize !== "") {
-      return NextResponse.json(
-        { error: `المنتج "${serializedProd.title}" لا يحتوي على مقاسات` },
-        { status: 400 }
-      );
-    }
     if (serializedProd.colors.length > 0 && !serializedProd.colors.some((c) => c.name === incoming.selectedColor)) {
       return NextResponse.json(
         { error: `اللون (${incoming.selectedColor}) غير متوفر للمنتج "${serializedProd.title}"` },
-        { status: 400 }
-      );
-    }
-    if (serializedProd.colors.length === 0 && incoming.selectedColor !== "") {
-      return NextResponse.json(
-        { error: `المنتج "${serializedProd.title}" لا يحتوي على ألوان` },
         { status: 400 }
       );
     }
@@ -170,6 +210,13 @@ export async function PATCH(request: Request) {
     }
 
     const unitPrice = getProductUnitPrice(serializedProd, incoming.selectedSize);
+    if (isPaidOrder && unitPrice !== existing.unitPriceSnapshot) {
+      return NextResponse.json(
+        { error: "الطلب مدفوع بالفعل — يُسمح فقط باستبدال المقاس أو اللون بنفس السعر." },
+        { status: 400 }
+      );
+    }
+
     updates.push({
       itemId: existing.id,
       selectedSize: incoming.selectedSize,
@@ -179,7 +226,6 @@ export async function PATCH(request: Request) {
     });
   }
 
-  // Compute new subtotal including any untouched items & build edit history
   const updatedById = new Map(updates.map((u) => [u.itemId, u]));
   let newSubtotal = 0;
   for (const item of order.items) {
@@ -188,7 +234,7 @@ export async function PATCH(request: Request) {
     const price = upd ? upd.unitPrice : item.unitPriceSnapshot;
     newSubtotal += price * qty;
   }
-  const newTotal = newSubtotal + order.deliveryFee;
+  const newTotal = Math.max(0, newSubtotal - (order.discountAmount || 0) + order.deliveryFee);
 
   let prevHistory: Array<{
     editedAt: string;
@@ -255,7 +301,10 @@ export async function PATCH(request: Request) {
 
   const refreshed = await prisma.order.findUniqueOrThrow({
     where: { id: order.id },
-    include: { items: { include: { product: true } } },
+    include: {
+      pickupBranch: true,
+      items: { include: { product: true } },
+    },
   });
 
   return NextResponse.json({ order: serializeCustomerOrder(refreshed) });

@@ -151,6 +151,7 @@ describe("2FA OTP & Session Security", () => {
       userId: "admin_1",
       email: "admin@example.com",
       name: "Admin",
+      role: "SUPER_ADMIN",
     });
     const verified = verifyAdminSessionToken(token);
     expect(verified).not.toBeNull();

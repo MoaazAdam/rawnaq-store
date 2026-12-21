@@ -1,5 +1,5 @@
 {
-  "name": "tasaheel-store-demo",
+  "name": "rawnaq-store-demo",
   "version": "1.0.0",
   "private": true,
   "description": "متجر تساهيل — نموذج متجر إلكتروني ولوحة إدارة متكاملة",
@@ -22,6 +22,7 @@
     "nodemailer": "^7.0.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "recharts": "^3.11.3",
     "zod": "^3.25.0"
   },
   "devDependencies": {

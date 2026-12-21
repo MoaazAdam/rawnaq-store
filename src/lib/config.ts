@@ -76,7 +76,7 @@ export function getServerSecurityConfig() {
       secure: process.env.SMTP_SECURE === "true",
       user: (process.env.SMTP_USER || "").trim(),
       pass: (process.env.SMTP_PASS || "").replace(/\s+/g, ""),
-      from: (process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@tasaheel.local").trim(),
+      from: (process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@rawnaq.local").trim(),
     },
     storageDriver: (process.env.STORAGE_DRIVER || "local").trim().toLowerCase(),
     localUploadDir: (process.env.LOCAL_UPLOAD_DIR || "storage/uploads").trim(),
@@ -87,5 +87,29 @@ export function getServerSecurityConfig() {
       apiKey: (process.env.CLOUDINARY_API_KEY || "").trim(),
       apiSecret: (process.env.CLOUDINARY_API_SECRET || "").trim(),
     },
+    payment: {
+      requestedMode: ((process.env.PAYMENT_MODE || "sandbox").trim().toLowerCase() === "paymob"
+        ? "paymob"
+        : "sandbox") as "sandbox" | "paymob",
+      paymobSecretKey: (process.env.PAYMOB_SECRET_KEY || "").trim(),
+      paymobPublicKey: (process.env.PAYMOB_PUBLIC_KEY || "").trim(),
+      paymobCardIntegrationId: (process.env.PAYMOB_CARD_INTEGRATION_ID || "").trim(),
+      paymobApplePayIntegrationId: (process.env.PAYMOB_APPLE_PAY_INTEGRATION_ID || "").trim(),
+      paymobHmacSecret: (process.env.PAYMOB_HMAC_SECRET || "").trim(),
+    },
   };
+}
+
+export function isPaymobConfigured(): boolean {
+  const { payment } = getServerSecurityConfig();
+  return Boolean(
+    payment.requestedMode === "paymob" &&
+      payment.paymobSecretKey &&
+      payment.paymobCardIntegrationId &&
+      payment.paymobHmacSecret
+  );
+}
+
+export function getActivePaymentMode(): "sandbox" | "paymob" {
+  return isPaymobConfigured() ? "paymob" : "sandbox";
 }

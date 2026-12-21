@@ -54,6 +54,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
+  // Static informational & policy pages (AR + EN)
+  const staticPaths = [
+    { path: "/about", priority: 0.7 },
+    { path: "/contact", priority: 0.75 },
+    { path: "/policies/shipping", priority: 0.5 },
+    { path: "/policies/returns", priority: 0.5 },
+    { path: "/policies/privacy", priority: 0.4 },
+    { path: "/policies/terms", priority: 0.4 },
+  ];
+
+  for (const page of staticPaths) {
+    const arUrl = toAbsoluteUrl(localizePath(page.path, "ar"));
+    const enUrl = toAbsoluteUrl(localizePath(page.path, "en"));
+    entries.push(
+      {
+        url: arUrl,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: page.priority,
+        alternates: { languages: { ar: arUrl, en: enUrl } },
+      },
+      {
+        url: enUrl,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: Math.max(0.3, page.priority - 0.05),
+        alternates: { languages: { ar: arUrl, en: enUrl } },
+      }
+    );
+  }
+
   // Product detail pages (AR + EN)
   try {
     const products = await prisma.product.findMany({

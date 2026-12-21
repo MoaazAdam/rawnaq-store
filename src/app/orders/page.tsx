@@ -10,10 +10,13 @@ import {
   XCircle,
   Check,
   X,
-  Minus,
-  Plus,
   CheckCircle2,
   ShoppingBag,
+  MapPin,
+  RotateCcw,
+  Plus,
+  Trash2,
+  CreditCard,
 } from "lucide-react";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
@@ -31,7 +34,7 @@ import {
   translateArea,
   translateColor,
 } from "@/lib/i18n";
-import type { CustomerOrderDTO } from "@/lib/orders";
+import { PAYMENT_STATUS_LABELS, type CustomerOrderDTO } from "@/lib/orders";
 
 interface ItemDraft {
   itemId: string;
@@ -40,17 +43,53 @@ interface ItemDraft {
   quantity: number;
 }
 
+interface AddressDTO {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  area: string;
+  streetAddress: string;
+  notes: string | null;
+  isDefault: boolean;
+}
+
+interface ReturnDTO {
+  id: string;
+  referenceCode: string;
+  orderId: string;
+  orderReferenceCode: string;
+  type: "RETURN" | "EXCHANGE";
+  reason: string;
+  status: string;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+const RETURN_STATUS_LABELS: Record<string, { ar: string; en: string }> = {
+  PENDING: { ar: "قيد المراجعة", en: "Pending" },
+  APPROVED: { ar: "مقبول", en: "Approved" },
+  RECEIVED: { ar: "تم الاستلام", en: "Received" },
+  COMPLETED: { ar: "مكتمل", en: "Completed" },
+  REJECTED: { ar: "مرفوض", en: "Rejected" },
+};
+
 function MyOrdersContent() {
   const searchParams = useSearchParams();
   const justPlaced = searchParams.get("placed") === "1";
+  const paidFlag = searchParams.get("paid");
+  const initialTab = (searchParams.get("tab") as "orders" | "addresses" | "returns") || "orders";
 
   const { storeConfig } = useCart();
   const { customer, authLoading, signInWithGoogle } = useCustomerAuth();
   const { locale, isRtl, t } = useLocale();
   const { showToast } = useToast();
 
+  const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "returns">(initialTab);
   const [orders, setOrders] = useState<CustomerOrderDTO[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [addresses, setAddresses] = useState<AddressDTO[]>([]);
+  const [returns, setReturns] = useState<ReturnDTO[]>([]);
+  const [loading, setLoading] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
@@ -59,28 +98,55 @@ function MyOrdersContent() {
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const fetchMyOrders = useCallback(async () => {
+  // Return modal state
+  const [returnModalOrder, setReturnModalOrder] = useState<CustomerOrderDTO | null>(null);
+  const [returnType, setReturnType] = useState<"RETURN" | "EXCHANGE">("EXCHANGE");
+  const [returnReason, setReturnReason] = useState("");
+  const [returnReplacementSize, setReturnReplacementSize] = useState("");
+  const [returnReplacementColor, setReturnReplacementColor] = useState("");
+
+  // Add address form
+  const [showAddrForm, setShowAddrForm] = useState(false);
+  const [addrLabel, setAddrLabel] = useState("Home");
+  const [addrName, setAddrName] = useState("");
+  const [addrPhone, setAddrPhone] = useState("");
+  const [addrArea, setAddrArea] = useState(storeConfig.allowedDeliveryAreas[0] || "مدينة نصر");
+  const [addrStreet, setAddrStreet] = useState("");
+
+  const fetchAll = useCallback(async () => {
     if (!customer) {
       setOrders([]);
+      setAddresses([]);
+      setReturns([]);
       return;
     }
-    setLoadingOrders(true);
+    setLoading(true);
     try {
-      const res = await fetch("/api/orders/my", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(Array.isArray(data.orders) ? data.orders : []);
+      const [ordersRes, addrRes, retRes] = await Promise.all([
+        fetch("/api/orders/my", { cache: "no-store" }),
+        fetch("/api/account/addresses", { cache: "no-store" }),
+        fetch("/api/returns", { cache: "no-store" }),
+      ]);
+      if (ordersRes.ok) {
+        const d = await ordersRes.json();
+        setOrders(Array.isArray(d.orders) ? d.orders : []);
       }
-    } catch {
-      // ignore
+      if (addrRes.ok) {
+        const d = await addrRes.json();
+        setAddresses(Array.isArray(d.addresses) ? d.addresses : []);
+      }
+      if (retRes.ok) {
+        const d = await retRes.json();
+        setReturns(Array.isArray(d.returns) ? d.returns : []);
+      }
     } finally {
-      setLoadingOrders(false);
+      setLoading(false);
     }
   }, [customer]);
 
   useEffect(() => {
-    void fetchMyOrders();
-  }, [fetchMyOrders]);
+    void fetchAll();
+  }, [fetchAll]);
 
   const startEditing = (order: CustomerOrderDTO) => {
     const nextDrafts: Record<string, ItemDraft> = {};
@@ -103,26 +169,19 @@ function MyOrdersContent() {
       const editableItems = order.items
         .filter((i) => i.canEditItem && drafts[i.id])
         .map((i) => drafts[i.id]);
-
       const res = await fetch("/api/orders/my", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "UPDATE_ITEMS",
-          orderId: order.id,
-          items: editableItems,
-        }),
+        body: JSON.stringify({ action: "UPDATE_ITEMS", orderId: order.id, items: editableItems }),
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || (isRtl ? "تعذر تعديل الطلب" : "Could not update order"), "error");
+        showToast(data.error || (isRtl ? "تعذر تعديل الطلب" : "Update failed"), "error");
         return;
       }
       setOrders((prev) => prev.map((o) => (o.id === order.id ? data.order : o)));
       setEditingOrderId(null);
-      showToast(isRtl ? "تم تعديل الطلب بنجاح" : "Order updated successfully", "success");
-    } catch {
-      showToast(isRtl ? "حدث خطأ أثناء حفظ التعديلات" : "Error saving changes", "error");
+      showToast(isRtl ? "تم تعديل الطلب بنجاح" : "Order updated", "success");
     } finally {
       setBusyId(null);
     }
@@ -134,81 +193,136 @@ function MyOrdersContent() {
       const res = await fetch("/api/orders/my", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "CANCEL",
-          orderId: order.id,
-        }),
+        body: JSON.stringify({ action: "CANCEL", orderId: order.id }),
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || (isRtl ? "تعذر إلغاء الطلب" : "Could not cancel order"), "error");
+        showToast(data.error || (isRtl ? "تعذر إلغاء الطلب" : "Cancel failed"), "error");
         return;
       }
       setOrders((prev) => prev.map((o) => (o.id === order.id ? data.order : o)));
       setConfirmCancelId(null);
-      setEditingOrderId(null);
       showToast(isRtl ? "تم إلغاء الطلب" : "Order cancelled", "success");
-    } catch {
-      showToast(isRtl ? "حدث خطأ أثناء إلغاء الطلب" : "Error cancelling order", "error");
     } finally {
       setBusyId(null);
     }
   };
 
+  async function submitReturnRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!returnModalOrder) return;
+    setBusyId(returnModalOrder.id);
+    try {
+      const res = await fetch("/api/returns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: returnModalOrder.id,
+          type: returnType,
+          reason: returnReason,
+          items: returnModalOrder.items.map((it) => ({
+            orderItemId: it.id,
+            productId: it.productId,
+            title: it.productTitleSnapshot,
+            quantity: it.quantity,
+            currentSize: it.selectedSize,
+            currentColor: it.selectedColor,
+            replacementSize: returnType === "EXCHANGE" ? returnReplacementSize : "",
+            replacementColor: returnType === "EXCHANGE" ? returnReplacementColor : "",
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || (isRtl ? "تعذر إرسال الطلب" : "Failed"), "error");
+        return;
+      }
+      showToast(isRtl ? "تم إرسال طلب الإرجاع/الاستبدال!" : "Request submitted!", "success");
+      setReturnModalOrder(null);
+      setReturnReason("");
+      setActiveTab("returns");
+      void fetchAll();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleAddAddress(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/account/addresses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label: addrLabel,
+        recipientName: addrName || customer?.name || "",
+        phone: addrPhone,
+        area: addrArea,
+        streetAddress: addrStreet,
+        isDefault: addresses.length === 0,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || (isRtl ? "تعذر حفظ العنوان" : "Failed to save address"), "error");
+      return;
+    }
+    setShowAddrForm(false);
+    setAddrStreet("");
+    showToast(isRtl ? "تم حفظ العنوان!" : "Address saved!", "success");
+    void fetchAll();
+  }
+
+  async function handleDeleteAddress(id: string) {
+    const res = await fetch(`/api/account/addresses/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setAddresses((prev) => prev.filter((a) => a.id !== id));
+    }
+  }
+
+  async function handleSetDefaultAddress(id: string) {
+    const res = await fetch(`/api/account/addresses/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isDefault: true }),
+    });
+    if (res.ok) {
+      void fetchAll();
+    }
+  }
+
   return (
-    <main className="flex-1 mx-auto w-full max-w-2xl px-4 sm:px-6 py-12 space-y-6">
+    <main className="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 space-y-6">
       <div className="text-center space-y-2">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
           <PackageSearch className="w-6 h-6" />
         </div>
         <h1 className="text-2xl font-extrabold text-[var(--fg)]">
-          {isRtl ? "طلباتي" : "My Orders"}
+          {isRtl ? "حسابي وطلباتي" : "My Account & Orders"}
         </h1>
-        <p className="text-sm text-[var(--fg-muted)]">
-          {isRtl
-            ? "جميع طلباتك مرتبطة بحسابك في جوجل لمتابعتها وتعديلها بسهولة في أي وقت."
-            : "All your orders are linked directly to your Google account for easy tracking and editing."}
-        </p>
       </div>
 
-      {justPlaced && !bannerDismissed && !loadingOrders && orders.length > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-600/30 bg-[var(--bg-elevated)] p-4 text-sm font-semibold text-[var(--fg)] shadow-sm">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+      {(justPlaced || paidFlag === "1") && !bannerDismissed && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-600/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
             <span>
-              {isRtl
-                ? "تم استلام طلبك بنجاح وحفظه في حسابك!"
-                : "Your order has been placed and saved to your account!"}
+              {paidFlag === "1"
+                ? isRtl ? "تم تأكيد الدفع بنجاح!" : "Payment confirmed successfully!"
+                : isRtl ? "تم استلام طلبك بنجاح وحفظه في حسابك!" : "Your order has been placed!"}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setBannerDismissed(true)}
-            aria-label={isRtl ? "إغلاق" : "Dismiss"}
-            className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] transition"
-          >
+          <button type="button" onClick={() => setBannerDismissed(true)}>
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {authLoading ? (
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center text-xs text-[var(--fg-muted)] flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>{isRtl ? "جاري التحقق من الحساب..." : "Checking account..."}</span>
-        </div>
-      ) : !customer ? (
+      {!authLoading && !customer ? (
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] bg-white">
-            <GoogleLogo className="w-6 h-6" />
-          </div>
-          <h2 className="text-lg font-bold text-[var(--fg)]">
-            {isRtl ? "سجّل الدخول بحساب جوجل لعرض طلباتك" : "Sign in with Google to view your orders"}
-          </h2>
-          <p className="text-sm text-[var(--fg-muted)] max-w-md mx-auto">
+          <p className="text-sm text-[var(--fg-muted)]">
             {isRtl
-              ? "بمجرد تسجيل الدخول، ستظهر هنا كل طلباتك السابقة والحالية ويمكنك تعديلها أو إلغاؤها بضغطة زر."
-              : "Once signed in, all your past and active orders will appear here automatically."}
+              ? "سجّل الدخول بحساب جوجل لاستعراض طلباتك، عناوينك المحفوظة، وطلبات الإرجاع."
+              : "Sign in with Google to view your orders, saved addresses, and returns."}
           </p>
           <button
             type="button"
@@ -221,319 +335,430 @@ function MyOrdersContent() {
                 setSigningIn(false);
               }
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-6 py-3 text-sm font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-6 py-3 text-sm font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
           >
             <GoogleLogo className="w-4 h-4" />
-            <span>
-              {signingIn
-                ? isRtl ? "جاري الدخول..." : "Signing in..."
-                : isRtl ? "المتابعة بحساب Google" : "Continue with Google"}
-            </span>
+            <span>{isRtl ? "المتابعة بحساب Google" : "Continue with Google"}</span>
           </button>
         </div>
-      ) : loadingOrders ? (
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center text-xs text-[var(--fg-muted)] flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>{isRtl ? "جاري تحميل طلباتك..." : "Loading your orders..."}</span>
-        </div>
-      ) : orders.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] py-14 px-6 text-center space-y-3">
-          <ShoppingBag className="w-10 h-10 mx-auto text-[var(--fg-muted)]" />
-          <p className="text-base font-bold text-[var(--fg)]">
-            {isRtl ? "لا توجد طلبات مسجلة في حسابك بعد" : "No orders in your account yet"}
-          </p>
-          <Link
-            href="/"
-            className="inline-flex rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-fg)]"
-          >
-            {t.browseProducts}
-          </Link>
-        </div>
       ) : (
-        <div className="space-y-4">
-          {orders.map((order, index) => {
-            const statusMeta = ALL_ORDER_STATUS_MAP[order.status] || {
-              label: order.status,
-              badgeClass: "",
-            };
-            const statusLabel = ORDER_STATUS_LABELS[order.status]?.[locale] || statusMeta.label;
-            const isEditing = editingOrderId === order.id;
-            const isBusy = busyId === order.id;
+        <>
+          {/* 3 Clean Tabs */}
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5">
+            {(
+              [
+                { key: "orders", label: isRtl ? `طلباتي (${orders.length})` : `Orders (${orders.length})`, icon: PackageSearch },
+                { key: "addresses", label: isRtl ? `عناويني (${addresses.length})` : `Addresses (${addresses.length})`, icon: MapPin },
+                { key: "returns", label: isRtl ? `المرتجعات (${returns.length})` : `Returns (${returns.length})`, icon: RotateCcw },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+                    activeTab === tab.key
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm"
+                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-            return (
-              <div
-                key={order.id}
-                className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-4">
-                  <div>
-                    <div className="text-sm font-extrabold text-[var(--fg)]">
-                      {isRtl ? `طلب #${orders.length - index}` : `Order #${orders.length - index}`}
-                    </div>
-                    <div className="text-[11px] text-[var(--fg-muted)]">
-                      {new Date(order.createdAt).toLocaleString(isRtl ? "ar-EG" : "en-US")}
-                    </div>
-                  </div>
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.badgeClass}`}
-                  >
-                    {statusLabel}
-                  </span>
-                </div>
+          {loading ? (
+            <div className="py-12 flex justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--accent)]" />
+            </div>
+          ) : activeTab === "orders" ? (
+            orders.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-12 text-center space-y-3">
+                <ShoppingBag className="w-10 h-10 mx-auto text-[var(--fg-muted)]" />
+                <p className="font-bold text-[var(--fg)]">
+                  {isRtl ? "لا توجد طلبات حتى الآن" : "No orders yet"}
+                </p>
+                <Link href="/" className="inline-flex rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-fg)]">
+                  {t.browseProducts}
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const statusMeta = ALL_ORDER_STATUS_MAP[order.status];
+                  const statusLabel = ORDER_STATUS_LABELS[order.status]?.[locale] || order.status;
+                  const payMeta = PAYMENT_STATUS_LABELS[order.paymentStatus] || PAYMENT_STATUS_LABELS.UNPAID;
+                  const isEditing = editingOrderId === order.id;
 
-                <div className="text-sm text-[var(--fg-muted)] space-y-1">
-                  <div>
-                    {isRtl ? "النوع:" : "Type:"}{" "}
-                    <strong className="text-[var(--fg)]">
-                      {order.orderType === "PICKUP"
-                        ? isRtl ? "حجز في المحل" : "In-Store Pickup"
-                        : isRtl ? "طلب توصيل" : "Home Delivery"}
-                    </strong>
-                  </div>
-                  {order.deliveryArea && (
-                    <div>
-                      {isRtl ? "العنوان:" : "Address:"}{" "}
-                      <strong className="text-[var(--fg)]">
-                        {translateArea(order.deliveryArea, locale)}
-                        {order.deliveryAddress ? ` — ${order.deliveryAddress}` : ""}
-                      </strong>
-                    </div>
-                  )}
-                  <div>
-                    {isRtl ? "الإجمالي:" : "Total:"}{" "}
-                    <strong className="text-[var(--fg)]">
-                      {formatCurrency(order.totalAmount, locale, storeConfig.currencyLabel)}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--bg)]">
-                  {order.items.map((item) => {
-                    const draft = drafts[item.id];
-                    if (isEditing && item.canEditItem && draft) {
-                      return (
-                        <div key={item.id} className="p-3.5 space-y-3">
-                          <div className="flex items-center justify-between text-xs font-bold text-[var(--fg)]">
-                            <span>{item.productTitleSnapshot}</span>
-                            <span>
-                              {formatCurrency(
-                                item.unitPriceSnapshot * draft.quantity,
-                                locale,
-                                storeConfig.currencyLabel
-                              )}
+                  return (
+                    <article key={order.id} className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-sm font-extrabold text-[var(--fg)]" dir="ltr">
+                              {order.referenceCode}
+                            </span>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusMeta?.badgeClass || ""}`}>
+                              {statusLabel}
+                            </span>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${payMeta.badgeClass}`}>
+                              {isRtl ? payMeta.ar : payMeta.en}
                             </span>
                           </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                            <div className="space-y-1">
-                              <label className="block text-[11px] text-[var(--fg-muted)]">{t.color}</label>
-                              <select
-                                value={draft.selectedColor}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({
-                                    ...prev,
-                                    [item.id]: { ...draft, selectedColor: e.target.value },
-                                  }))
-                                }
-                                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--fg)]"
-                              >
-                                {item.availableColors.map((c) => (
-                                  <option key={c.name} value={c.name}>
-                                    {translateColor(c.name, locale)}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
-                            {item.availableSizes.length > 0 && (
-                              <div className="space-y-1">
-                                <label className="block text-[11px] text-[var(--fg-muted)]">{t.size}</label>
-                                <select
-                                  value={draft.selectedSize}
-                                  onChange={(e) =>
-                                    setDrafts((prev) => ({
-                                      ...prev,
-                                      [item.id]: { ...draft, selectedSize: e.target.value },
-                                    }))
-                                  }
-                                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--fg)]"
-                                >
-                                  {item.availableSizes.map((s) => (
-                                    <option key={s} value={s}>
-                                      {s}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            )}
-
-                            <div className="space-y-1">
-                              <label className="block text-[11px] text-[var(--fg-muted)]">
-                                {isRtl
-                                  ? `الكمية (حد أقصى ${item.maxOrderQuantity})`
-                                  : `Qty (max ${item.maxOrderQuantity})`}
-                              </label>
-                              <div className="inline-flex w-full items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1">
-                                <button
-                                  type="button"
-                                  disabled={draft.quantity <= 1}
-                                  onClick={() =>
-                                    setDrafts((prev) => ({
-                                      ...prev,
-                                      [item.id]: {
-                                        ...draft,
-                                        quantity: Math.max(1, draft.quantity - 1),
-                                      },
-                                    }))
-                                  }
-                                  className="p-1 disabled:opacity-40"
-                                >
-                                  <Minus className="w-3.5 h-3.5" />
-                                </button>
-                                <span className="font-bold tabular-nums">{draft.quantity}</span>
-                                <button
-                                  type="button"
-                                  disabled={draft.quantity >= item.maxOrderQuantity}
-                                  onClick={() =>
-                                    setDrafts((prev) => ({
-                                      ...prev,
-                                      [item.id]: {
-                                        ...draft,
-                                        quantity: Math.min(item.maxOrderQuantity, draft.quantity + 1),
-                                      },
-                                    }))
-                                  }
-                                  className="p-1 disabled:opacity-40"
-                                >
-                                  <Plus className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
+                          <p className="text-xs text-[var(--fg-muted)] mt-1">
+                            {order.orderType === "PICKUP"
+                              ? `${isRtl ? "استلام من الفرع" : "Pickup"}${order.pickupBranchNameAr ? ` — ${isRtl ? order.pickupBranchNameAr : order.pickupBranchNameEn}` : ""}`
+                              : `${isRtl ? "توصيل" : "Delivery"} — ${translateArea(order.deliveryArea || "", locale)}`}
+                          </p>
                         </div>
-                      );
-                    }
-
-                    return (
-                      <div key={item.id} className="flex justify-between p-3 text-xs">
-                        <span>
-                          {item.productTitleSnapshot} (
-                          {item.selectedSize ? `${item.selectedSize} / ` : ""}
-                          {translateColor(item.selectedColor, locale)}) × {item.quantity}
-                        </span>
-                        <span className="font-bold">
-                          {formatCurrency(
-                            item.unitPriceSnapshot * item.quantity,
-                            locale,
-                            storeConfig.currencyLabel
+                        <div className="text-end">
+                          <span className="text-base font-extrabold text-[var(--fg)]">
+                            {formatCurrency(order.totalAmount, locale, storeConfig.currencyLabel)}
+                          </span>
+                          {order.couponCode && order.discountAmount > 0 && (
+                            <span className="block text-[11px] text-emerald-600">
+                              {order.couponCode} (-{formatCurrency(order.discountAmount, locale)})
+                            </span>
                           )}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {order.canModify && (
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                    {isEditing ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleSaveEdit(order)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60"
-                        >
-                          {isBusy ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Check className="w-3.5 h-3.5" />
-                          )}
-                          <span>{isRtl ? "حفظ التعديلات" : "Save Changes"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => setEditingOrderId(null)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-semibold text-[var(--fg)]"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>{isRtl ? "تراجع" : "Cancel"}</span>
-                        </button>
-                      </div>
-                    ) : confirmCancelId === order.id ? (
-                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2.5 w-full justify-between">
-                        <span className="text-xs font-semibold text-rose-700 dark:text-rose-200">
-                          {isRtl
-                            ? "هل أنت متأكد من إلغاء هذا الطلب؟"
-                            : "Are you sure you want to cancel this order?"}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleCancelOrder(order)}
-                            className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-                          >
-                            {isBusy
-                              ? isRtl ? "جاري الإلغاء..." : "Cancelling..."
-                              : isRtl ? "نعم، إلغاء الطلب" : "Yes, Cancel Order"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setConfirmCancelId(null)}
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold"
-                          >
-                            {isRtl ? "تراجع" : "Back"}
-                          </button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-2">
-                        {order.items.some((i) => i.canEditItem) && (
+
+                      <div className="space-y-2">
+                        {order.items.map((item) => {
+                          const draft = drafts[item.id];
+                          return (
+                            <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-bold text-[var(--fg)]">{item.productTitleSnapshot}</p>
+                                <p className="text-[var(--fg-muted)]">
+                                  {item.selectedSize ? `${t.size}: ${item.selectedSize} • ` : ""}
+                                  {item.selectedColor ? `${t.color}: ${translateColor(item.selectedColor, locale)} • ` : ""}
+                                  {isRtl ? "الكمية:" : "Qty:"} {item.quantity}
+                                </p>
+                              </div>
+                              {isEditing && item.canEditItem && draft && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {item.availableSizes.length > 0 && (
+                                    <select
+                                      value={draft.selectedSize}
+                                      onChange={(e) => setDrafts((p) => ({ ...p, [item.id]: { ...draft, selectedSize: e.target.value } }))}
+                                      className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-xs"
+                                    >
+                                      {item.availableSizes.map((s) => <option key={s} value={s}>{s}</option>)}
+                                    </select>
+                                  )}
+                                  {item.availableColors.length > 0 && (
+                                    <select
+                                      value={draft.selectedColor}
+                                      onChange={(e) => setDrafts((p) => ({ ...p, [item.id]: { ...draft, selectedColor: e.target.value } }))}
+                                      className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-xs"
+                                    >
+                                      {item.availableColors.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                                    </select>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {order.paymentStatus === "PENDING" && (
+                          <Link
+                            href={`/checkout/pay/${encodeURIComponent(order.referenceCode)}`}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)]"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>{isRtl ? "إتمام الدفع" : "Complete Payment"}</span>
+                          </Link>
+                        )}
+                        {order.canModify && !isEditing && (
                           <button
                             type="button"
                             onClick={() => startEditing(order)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]"
                           >
-                            <Pencil className="w-3.5 h-3.5 text-[var(--accent)]" />
-                            <span>
-                              {isRtl ? "تعديل اللون / المقاس / الكمية" : "Edit Color / Size / Qty"}
-                            </span>
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>{isRtl ? "تعديل" : "Edit"}</span>
                           </button>
                         )}
+                        {isEditing && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === order.id}
+                              onClick={() => void handleSaveEdit(order)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>{isRtl ? "حفظ" : "Save"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingOrderId(null)}
+                              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold"
+                            >
+                              {isRtl ? "إلغاء" : "Cancel"}
+                            </button>
+                          </>
+                        )}
+                        {order.canModify && confirmCancelId !== order.id && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelId(order.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>{isRtl ? "إلغاء الطلب" : "Cancel Order"}</span>
+                          </button>
+                        )}
+                        {confirmCancelId === order.id && (
+                          <button
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => void handleCancelOrder(order)}
+                            className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white"
+                          >
+                            {isRtl ? "تأكيد الإلغاء" : "Confirm Cancel"}
+                          </button>
+                        )}
+                        {order.canRequestReturn && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReturnModalOrder(order);
+                              setReturnType("EXCHANGE");
+                              setReturnReason("");
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-2 text-xs font-bold text-[var(--accent)]"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>{isRtl ? "طلب إرجاع / استبدال" : "Request Return / Exchange"}</span>
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )
+          ) : activeTab === "addresses" ? (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAddrForm((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-fg)]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isRtl ? "إضافة عنوان جديد" : "Add Address"}</span>
+                </button>
+              </div>
+
+              {showAddrForm && (
+                <form onSubmit={handleAddAddress} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      value={addrLabel}
+                      onChange={(e) => setAddrLabel(e.target.value)}
+                      placeholder={isRtl ? "تسمية (المنزل / العمل)" : "Label (Home / Work)"}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      required
+                      value={addrName}
+                      onChange={(e) => setAddrName(e.target.value)}
+                      placeholder={isRtl ? "اسم المستلم" : "Recipient Name"}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <input
+                      required
+                      dir="ltr"
+                      value={addrPhone}
+                      onChange={(e) => setAddrPhone(e.target.value)}
+                      placeholder="010XXXXXXXX"
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    />
+                    <select
+                      value={addrArea}
+                      onChange={(e) => setAddrArea(e.target.value)}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                    >
+                      {storeConfig.allowedDeliveryAreas.map((a) => (
+                        <option key={a} value={a}>{translateArea(a, locale)}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    required
+                    minLength={6}
+                    value={addrStreet}
+                    onChange={(e) => setAddrStreet(e.target.value)}
+                    placeholder={isRtl ? "العنوان التفصيلي" : "Detailed Street Address"}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                  />
+                  <button type="submit" className="rounded-xl bg-[var(--fg)] px-4 py-2 text-xs font-bold text-[var(--bg)]">
+                    {isRtl ? "حفظ العنوان" : "Save Address"}
+                  </button>
+                </form>
+              )}
+
+              {addresses.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--fg-muted)]">
+                  {isRtl ? "لا توجد عناوين محفوظة بعد." : "No saved addresses yet."}
+                </p>
+              ) : (
+                addresses.map((addr) => (
+                  <div key={addr.id} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex items-start justify-between gap-4">
+                    <div className="space-y-1 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-[var(--fg)]">{addr.label}</span>
+                        {addr.isDefault && (
+                          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+                            {isRtl ? "العنوان الافتراضي" : "Default Address"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[var(--fg-muted)]">{addr.recipientName} • <span dir="ltr">{addr.phone}</span></p>
+                      <p className="text-[var(--fg-muted)]">{translateArea(addr.area, locale)} — {addr.streetAddress}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!addr.isDefault && (
                         <button
                           type="button"
-                          onClick={() => setConfirmCancelId(order.id)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
+                          onClick={() => void handleSetDefaultAddress(addr.id)}
+                          className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-semibold"
                         >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>{isRtl ? "إلغاء الطلب" : "Cancel Order"}</span>
+                          {isRtl ? "تعيين افتراضي" : "Set Default"}
                         </button>
-                      </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteAddress(addr.id)}
+                        className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {returns.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--fg-muted)]">
+                  {isRtl ? "لا توجد طلبات إرجاع أو استبدال." : "No return or exchange requests yet."}
+                </p>
+              ) : (
+                returns.map((r) => (
+                  <div key={r.id} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-sm text-[var(--fg)]" dir="ltr">{r.referenceCode}</span>
+                      <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-bold">
+                        {RETURN_STATUS_LABELS[r.status]?.[locale] || r.status}
+                      </span>
+                    </div>
+                    <p className="text-[var(--fg-muted)]">
+                      {isRtl ? "الطلب:" : "Order:"} <span dir="ltr" className="font-semibold">{r.orderReferenceCode}</span> •{" "}
+                      {r.type === "RETURN" ? (isRtl ? "إرجاع" : "Return") : (isRtl ? "استبدال" : "Exchange")}
+                    </p>
+                    <p className="text-[var(--fg)]">{r.reason}</p>
+                    {r.adminNote && (
+                      <p className="rounded-xl bg-[var(--bg)] border border-[var(--border)] p-2.5 text-[var(--fg-muted)]">
+                        {isRtl ? "ملاحظة الإدارة:" : "Admin note:"} {r.adminNote}
+                      </p>
                     )}
                   </div>
-                )}
+                ))
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Return / Exchange Request Modal */}
+      {returnModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={submitReturnRequest}
+            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[var(--fg)]">
+                {isRtl ? "طلب إرجاع / استبدال" : "Request Return / Exchange"}
+              </h2>
+              <button type="button" onClick={() => setReturnModalOrder(null)}>
+                <X className="w-5 h-5 text-[var(--fg-muted)]" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--fg-muted)]" dir="ltr">{returnModalOrder.referenceCode}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setReturnType("EXCHANGE")}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold ${returnType === "EXCHANGE" ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border)]"}`}
+              >
+                {isRtl ? "استبدال مقاس/لون" : "Exchange Size/Color"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setReturnType("RETURN")}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold ${returnType === "RETURN" ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border)]"}`}
+              >
+                {isRtl ? "إرجاع" : "Return"}
+              </button>
+            </div>
+            {returnType === "EXCHANGE" && (
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={returnReplacementSize}
+                  onChange={(e) => setReturnReplacementSize(e.target.value)}
+                  placeholder={isRtl ? "المقاس البديل" : "New Size"}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                />
+                <input
+                  value={returnReplacementColor}
+                  onChange={(e) => setReturnReplacementColor(e.target.value)}
+                  placeholder={isRtl ? "اللون البديل" : "New Color"}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+                />
               </div>
-            );
-          })}
+            )}
+            <textarea
+              required
+              minLength={5}
+              rows={3}
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              placeholder={isRtl ? "وضح سبب الطلب..." : "Explain the reason for your request..."}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+            />
+            <button
+              type="submit"
+              disabled={busyId === returnModalOrder.id}
+              className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-fg)]"
+            >
+              {isRtl ? "إرسال الطلب" : "Submit Request"}
+            </button>
+          </form>
         </div>
       )}
     </main>
   );
 }
 
-export default function MyOrdersPage() {
+export default function OrdersPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <Suspense
-        fallback={
-          <div className="flex-1 flex items-center justify-center py-20">
-            <Loader2 className="w-6 h-6 animate-spin text-[var(--accent)]" />
-          </div>
-        }
-      >
+      <Suspense fallback={<div className="flex-1 py-20 text-center text-sm text-[var(--fg-muted)]">...</div>}>
         <MyOrdersContent />
       </Suspense>
       <StoreFooter />

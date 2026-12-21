@@ -6,6 +6,7 @@ import type { PublicStoreConfig } from "@/lib/config";
 import { ADMIN_LOCALE_COOKIE, LOCALE_COOKIE, UI_STRINGS, type Locale } from "@/lib/i18n";
 import { localizePath } from "@/lib/seo";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import { WishlistProvider } from "./WishlistProvider";
 
 // ---------------- Locale Context (Storefront) ----------------
 interface LocaleContextValue {
@@ -128,7 +129,7 @@ interface CartContextValue {
   storeConfig: PublicStoreConfig;
 }
 
-const CART_STORAGE_KEY = "tasaheel_cart_v1";
+const CART_STORAGE_KEY = "rawnaq_cart_v1";
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -489,7 +490,7 @@ export function AppProviders({
             storeConfig,
           }}
         >
-          {children}
+          <WishlistProvider>{children}</WishlistProvider>
 
           {/* Toast Stack */}
           <div

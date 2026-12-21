@@ -13,12 +13,39 @@ import {
   ArrowLeft,
   Loader2,
   CheckCircle2,
+  Tag,
+  CreditCard,
+  Banknote,
+  Smartphone,
+  X,
 } from "lucide-react";
 import { useCart, useCustomerAuth, useLocale, useToast } from "@/components/providers/AppProviders";
 import { formatCurrency, localizeProduct, translateArea, translateColor } from "@/lib/i18n";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { GoogleLogo } from "@/components/layout/GoogleLogo";
+
+interface BranchOption {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  addressAr: string;
+  addressEn: string;
+  bookingPhone: string;
+  hoursAr: string;
+  hoursEn: string;
+}
+
+interface SavedAddressOption {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  area: string;
+  streetAddress: string;
+  notes: string | null;
+  isDefault: boolean;
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -29,25 +56,113 @@ export default function CheckoutPage() {
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
 
   const [orderType, setOrderType] = useState<"PICKUP" | "DELIVERY">("PICKUP");
-  const [customerName, setCustomerName] = useState("");
-  const [signingIn, setSigningIn] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "PAYMOB_CARD" | "APPLE_PAY">("COD");
+  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const [pickupBranchId, setPickupBranchId] = useState<string>("");
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressOption[]>([]);
+  const [saveAddress, setSaveAddress] = useState(false);
 
-  useEffect(() => {
-    if (customer && !customerName) {
-      setCustomerName(customer.name);
-    }
-  }, [customer, customerName]);
+  const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryArea, setDeliveryArea] = useState(
     storeConfig.allowedDeliveryAreas[0] || ""
   );
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Coupon state
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    titleAr: string;
+    titleEn: string;
+    discountAmount: number;
+  } | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    fetch("/api/branches")
+      .then((res) => (res.ok ? res.json() : { branches: [] }))
+      .then((data) => {
+        const list = (data.branches || []) as BranchOption[];
+        setBranches(list);
+        if (list.length > 0 && !pickupBranchId) {
+          setPickupBranchId(list[0].id);
+        }
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!customer) return;
+    if (!customerName) setCustomerName(customer.name);
+
+    fetch("/api/account/profile")
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data) => {
+        if (data.user?.defaultPhone && !customerPhone) {
+          setCustomerPhone(data.user.defaultPhone);
+        }
+      })
+      .catch(() => undefined);
+
+    fetch("/api/account/addresses")
+      .then((res) => (res.ok ? res.json() : { addresses: [] }))
+      .then((data) => {
+        const list = (data.addresses || []) as SavedAddressOption[];
+        setSavedAddresses(list);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer]);
+
   const deliveryFee = orderType === "DELIVERY" ? storeConfig.deliveryFeeEgp : 0;
-  const grandTotal = subtotal + deliveryFee;
+  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
+
+  async function applyCoupon() {
+    setCouponError(null);
+    if (!couponInput.trim()) return;
+    setCouponLoading(true);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: couponInput, subtotal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setAppliedCoupon(null);
+        setCouponError(isRtl ? data.errorAr || "كود غير صالح" : data.errorEn || "Invalid code");
+        return;
+      }
+      setAppliedCoupon({
+        code: data.coupon.code,
+        titleAr: data.coupon.titleAr,
+        titleEn: data.coupon.titleEn,
+        discountAmount: data.discountAmount,
+      });
+      showToast(isRtl ? "تم تطبيق كود الخصم!" : "Promo code applied!", "success");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  function applySavedAddress(addr: SavedAddressOption) {
+    setCustomerName(addr.recipientName);
+    setCustomerPhone(addr.phone);
+    if (storeConfig.allowedDeliveryAreas.includes(addr.area)) {
+      setDeliveryArea(addr.area);
+    }
+    setDeliveryAddress(addr.streetAddress);
+    if (addr.notes) setNotes(addr.notes);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +185,10 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderType,
+          paymentMethod,
+          pickupBranchId: orderType === "PICKUP" ? pickupBranchId || null : null,
+          couponCode: appliedCoupon?.code || null,
+          saveAddress: orderType === "DELIVERY" && saveAddress,
           customerName,
           customerPhone,
           deliveryArea: orderType === "DELIVERY" ? deliveryArea : null,
@@ -95,6 +214,10 @@ export default function CheckoutPage() {
       }
 
       clearCart();
+      if (data.redirectUrl) {
+        router.push(data.redirectUrl);
+        return;
+      }
       showToast(isRtl ? "تم تسجيل طلبك بنجاح!" : "Order placed successfully!", "success");
       router.push("/orders?placed=1");
     } catch {
@@ -111,10 +234,6 @@ export default function CheckoutPage() {
   const areasDisplay = storeConfig.allowedDeliveryAreas
     .map((a) => translateArea(a, locale))
     .join(isRtl ? "، " : ", ");
-  const addressDisplay = isRtl
-    ? storeConfig.address
-    : "Nasr City, Cairo — Main Shopping District (Demo Branch)";
-  const hoursDisplay = isRtl ? storeConfig.hours : "Daily 10:00 AM – 11:00 PM";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -128,8 +247,8 @@ export default function CheckoutPage() {
             </h1>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">
               {isRtl
-                ? "أدخل بياناتك لاختيار الحجز في المحل أو التوصيل."
-                : "Enter your details to choose in-store pickup or home delivery."}
+                ? "أكمل خطوات الاستلام وبياناتك وطريقة الدفع."
+                : "Complete fulfillment, customer details, and payment method."}
             </p>
           </div>
           <Link
@@ -164,7 +283,7 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              {/* Order Type Selector */}
+              {/* Step 1: Fulfillment */}
               <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "١. اختر طريقة الاستلام" : "1. Choose Fulfillment Method"}
@@ -182,10 +301,10 @@ export default function CheckoutPage() {
                     <Store className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" />
                     <div>
                       <div className="text-sm font-bold text-[var(--fg)]">
-                        {isRtl ? "حجز في المحل" : "In-Store Pickup"}
+                        {isRtl ? "حجز في المحل (مجاناً)" : "In-Store Pickup (Free)"}
                       </div>
                       <div className="text-xs text-[var(--fg-muted)] mt-0.5">
-                        {isRtl ? `استلام مجاني من الفرع — ${hoursDisplay}` : `Free pickup — ${hoursDisplay}`}
+                        {isRtl ? "اختر الفرع المناسب واستلم طلبك" : "Pick up from your preferred branch"}
                       </div>
                     </div>
                   </button>
@@ -206,43 +325,73 @@ export default function CheckoutPage() {
                       </div>
                       <div className="text-xs text-[var(--fg-muted)] mt-0.5">
                         {isRtl
-                          ? `رسوم ثابتة ${storeConfig.deliveryFeeEgp} ${storeConfig.currencyLabel} — داخل ${areasDisplay}`
+                          ? `رسوم ثابتة ${storeConfig.deliveryFeeEgp} ج.م — داخل ${areasDisplay}`
                           : `Flat fee ${storeConfig.deliveryFeeEgp} EGP — ${areasDisplay}`}
                       </div>
                     </div>
                   </button>
                 </div>
 
-                {orderType === "PICKUP" ? (
-                  <div className="border-s-2 border-[var(--accent)] ps-3 py-1 text-xs text-[var(--fg-muted)] flex items-start gap-2">
-                    <MapPin className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-[var(--fg)]">
-                        {isRtl ? "عنوان الاستلام:" : "Pickup Address:"}
-                      </strong>{" "}
-                      {addressDisplay}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-800 dark:text-amber-200">
-                    {isRtl ? (
-                      <>
-                        خدمة التوصيل متاحة حالياً حصرياً داخل: <strong>{areasDisplay}</strong>. الطلبات خارج هذا النطاق غير مدعومة للتوصيل ويمكن حجزها للاستلام من المحل.
-                      </>
-                    ) : (
-                      <>
-                        Delivery is currently available exclusively within: <strong>{areasDisplay}</strong>. Orders outside these zones can be reserved for free in-store pickup.
-                      </>
-                    )}
+                {orderType === "PICKUP" && branches.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <label className="block text-xs font-bold text-[var(--fg)]">
+                      {isRtl ? "اختر فرع الاستلام" : "Choose Pickup Branch"}
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {branches.map((branch) => (
+                        <button
+                          key={branch.id}
+                          type="button"
+                          onClick={() => setPickupBranchId(branch.id)}
+                          className={`rounded-xl border p-3 text-start text-xs transition ${
+                            pickupBranchId === branch.id
+                              ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                              : "border-[var(--border)] bg-[var(--bg)]"
+                          }`}
+                        >
+                          <div className="font-bold text-[var(--fg)]">
+                            {isRtl ? branch.nameAr : branch.nameEn}
+                          </div>
+                          <div className="text-[var(--fg-muted)] mt-0.5 flex items-start gap-1">
+                            <MapPin className="w-3 h-3 shrink-0 mt-0.5 text-[var(--accent)]" />
+                            <span>{isRtl ? branch.addressAr : branch.addressEn}</span>
+                          </div>
+                          <div className="text-[var(--fg-muted)] mt-1">
+                            {isRtl ? branch.hoursAr : branch.hoursEn} •{" "}
+                            <span dir="ltr">{branch.bookingPhone}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Customer Details */}
+              {/* Step 2: Customer Details */}
               <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "٢. بيانات العميل" : "2. Customer Details"}
                 </h2>
+
+                {orderType === "DELIVERY" && savedAddresses.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[var(--fg-muted)]">
+                      {isRtl ? "اختيار سريع من عناوينك المحفوظة:" : "Quick-fill from saved addresses:"}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {savedAddresses.map((addr) => (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition"
+                        >
+                          {addr.label} — {translateArea(addr.area, locale)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -315,6 +464,20 @@ export default function CheckoutPage() {
                         className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                       />
                     </div>
+
+                    {customer && (
+                      <label className="flex items-center gap-2 text-xs text-[var(--fg-muted)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveAddress}
+                          onChange={(e) => setSaveAddress(e.target.checked)}
+                          className="rounded border-[var(--border)]"
+                        />
+                        <span>
+                          {isRtl ? "حفظ هذا العنوان في حسابي" : "Save this address for later"}
+                        </span>
+                      </label>
+                    )}
                   </div>
                 )}
 
@@ -336,6 +499,76 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {/* Step 3: Payment Method */}
+              <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                <h2 className="text-base font-bold text-[var(--fg)]">
+                  {isRtl ? "٣. طريقة الدفع" : "3. Payment Method"}
+                </h2>
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("COD")}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-start transition ${
+                      paymentMethod === "COD"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--bg)]"
+                    }`}
+                  >
+                    <Banknote className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                    <div className="flex-1">
+                      <div className="text-sm font-bold text-[var(--fg)]">
+                        {isRtl ? "الدفع عند الاستلام / بالفرع" : "Cash on Delivery / Pay at Branch"}
+                      </div>
+                      <div className="text-xs text-[var(--fg-muted)]">
+                        {isRtl ? "ادفع نقداً عند الاستلام بدون رسوم إضافية." : "Pay in cash upon pickup or delivery."}
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("PAYMOB_CARD")}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-start transition ${
+                      paymentMethod === "PAYMOB_CARD"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--bg)]"
+                    }`}
+                  >
+                    <CreditCard className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                    <div className="flex-1">
+                      <div className="text-sm font-bold text-[var(--fg)]">
+                        {isRtl ? "بطاقة بنكية عبر Paymob" : "Card via Paymob"}
+                      </div>
+                      <div className="text-xs text-[var(--fg-muted)]">
+                        {isRtl
+                          ? "فيزا / ماستركارد / ميزة — وضع تجريبي آمن (لا يتم خصم مبالغ)"
+                          : "Visa / Mastercard / Meeza — interactive Sandbox demo"}
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("APPLE_PAY")}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-start transition ${
+                      paymentMethod === "APPLE_PAY"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--bg)]"
+                    }`}
+                  >
+                    <Smartphone className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                    <div className="flex-1">
+                      <div className="text-sm font-bold text-[var(--fg)]">Apple Pay</div>
+                      <div className="text-xs text-[var(--fg-muted)]">
+                        {isRtl
+                          ? "محاكاة تفاعلية لواجهة Apple Pay لتجربة الدفع كاملة"
+                          : "Interactive Apple Pay sheet simulation"}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
               {!authLoading && !customer ? (
                 <div className="rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-5 space-y-3">
                   <div className="text-sm font-bold text-[var(--fg)]">
@@ -345,8 +578,8 @@ export default function CheckoutPage() {
                   </div>
                   <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
                     {isRtl
-                      ? "سيتم ربط طلبك بحسابك مباشرة لتتمكن من متابعته وتعديله في أي وقت بدون الحاجة لحفظ أرقام مرجعية."
-                      : "Your order will be linked directly to your Google account so you can track or edit it anytime."}
+                      ? "سيتم ربط طلبك بحسابك مباشرة لتتمكن من متابعته وتعديله في أي وقت."
+                      : "Your order will be linked directly to your account so you can track or manage it anytime."}
                   </p>
                   <button
                     type="button"
@@ -384,9 +617,13 @@ export default function CheckoutPage() {
                     <>
                       <CheckCircle2 className="w-5 h-5" />
                       <span>
-                        {isRtl
-                          ? `تأكيد ${orderType === "PICKUP" ? "الحجز في المحل" : "طلب التوصيل"}`
-                          : `Confirm ${orderType === "PICKUP" ? "In-Store Pickup" : "Delivery Order"}`}{" "}
+                        {paymentMethod === "COD"
+                          ? isRtl
+                            ? "تأكيد الطلب"
+                            : "Confirm Order"
+                          : isRtl
+                            ? "متابعة للدفع"
+                            : "Proceed to Payment"}{" "}
                         ({formatCurrency(grandTotal, locale, storeConfig.currencyLabel)})
                       </span>
                     </>
@@ -395,65 +632,122 @@ export default function CheckoutPage() {
               )}
             </form>
 
-            {/* Summary */}
+            {/* Summary & Coupon */}
             <aside className="lg:col-span-5">
               <div className="sticky top-24 rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "ملخص الطلب" : "Order Summary"} ({items.length})
                 </h2>
 
-                <div className="space-y-3 max-h-80 overflow-y-auto pe-1">
+                <div className="space-y-3 max-h-72 overflow-y-auto pe-1">
                   {items.map((item) => {
                     const displayTitle = localizeProduct(
                       { slug: item.slug, title: item.title, description: "", categoryType: "" },
                       locale
                     ).title;
                     return (
-                    <div
-                      key={`${item.productId}-${item.selectedSize}-${item.selectedColor}`}
-                      className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5"
-                    >
-                      <img
-                        src={item.image}
-                        alt={displayTitle}
-                        className="h-14 w-14 rounded-lg object-cover bg-[var(--bg-subtle)]"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-[var(--fg)] line-clamp-1">
-                          {displayTitle}
+                      <div
+                        key={`${item.productId}-${item.selectedSize}-${item.selectedColor}`}
+                        className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={displayTitle}
+                          className="h-14 w-14 rounded-lg object-cover bg-[var(--bg-subtle)]"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-bold text-[var(--fg)] line-clamp-1">
+                            {displayTitle}
+                          </div>
+                          <div className="text-[11px] text-[var(--fg-muted)] mt-0.5">
+                            {item.selectedSize ? `${t.size}: ${item.selectedSize} • ` : ""}
+                            {t.color}: {translateColor(item.selectedColor, locale)} •{" "}
+                            {isRtl ? "الكمية:" : "Qty:"} {item.quantity}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-[var(--fg-muted)] mt-0.5">
-                          {item.selectedSize ? `${t.size}: ${item.selectedSize} • ` : ""}
-                          {t.color}: {translateColor(item.selectedColor, locale)} •{" "}
-                          {isRtl ? "الكمية:" : "Qty:"} {item.quantity}
+                        <div className="text-xs font-bold text-[var(--fg)] shrink-0">
+                          {formatCurrency(item.price * item.quantity, locale, storeConfig.currencyLabel)}
                         </div>
                       </div>
-                      <div className="text-xs font-bold text-[var(--fg)] shrink-0">
-                        {formatCurrency(item.price * item.quantity, locale, storeConfig.currencyLabel)}
-                      </div>
-                    </div>
-                  );
+                    );
                   })}
                 </div>
 
-                <div className="border-t border-[var(--border)] pt-4 space-y-2 text-sm">
-                  {orderType === "DELIVERY" && (
-                    <>
-                      <div className="flex justify-between text-[var(--fg-muted)]">
-                        <span>{t.subtotal}</span>
-                        <span>{formatCurrency(subtotal, locale, storeConfig.currencyLabel)}</span>
+                {/* Coupon Box */}
+                <div className="space-y-2 border-t border-[var(--border)] pt-4">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--fg)]">
+                    <Tag className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>{isRtl ? "كود الخصم" : "Promo Code"}</span>
+                  </label>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                      <div>
+                        <span className="font-bold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                          {appliedCoupon.code}
+                        </span>
+                        <span className="block text-[11px] text-[var(--fg-muted)]">
+                          {isRtl ? appliedCoupon.titleAr : appliedCoupon.titleEn}
+                        </span>
                       </div>
-                      <div className="flex justify-between text-[var(--fg-muted)]">
-                        <span>{t.deliveryFee}</span>
-                        <span>{formatCurrency(deliveryFee, locale, storeConfig.currencyLabel)}</span>
-                      </div>
-                    </>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput("");
+                        }}
+                        className="inline-flex items-center gap-1 text-rose-600 font-semibold"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>{isRtl ? "إزالة" : "Remove"}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value)}
+                        placeholder={isRtl ? "مثال: RAWNAQ10" : "e.g. RAWNAQ10"}
+                        dir="ltr"
+                        className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] uppercase focus:border-[var(--accent)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={couponLoading}
+                        onClick={() => void applyCoupon()}
+                        className="rounded-xl bg-[var(--fg)] px-4 py-2 text-xs font-bold text-[var(--bg)] hover:opacity-90 disabled:opacity-50"
+                      >
+                        {isRtl ? "تطبيق" : "Apply"}
+                      </button>
+                    </div>
                   )}
-                  <div
-                    className={`flex justify-between text-base font-extrabold text-[var(--fg)] ${
-                      orderType === "DELIVERY" ? "border-t border-[var(--border)] pt-3" : ""
-                    }`}
-                  >
+                  {couponError && <p className="text-[11px] text-rose-600">{couponError}</p>}
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    {isRtl
+                      ? "كوبونات تجريبية: RAWNAQ10 أو SAVE150"
+                      : "Demo codes: RAWNAQ10 or SAVE150"}
+                  </p>
+                </div>
+
+                <div className="border-t border-[var(--border)] pt-4 space-y-2 text-sm">
+                  <div className="flex justify-between text-[var(--fg-muted)]">
+                    <span>{t.subtotal}</span>
+                    <span>{formatCurrency(subtotal, locale, storeConfig.currencyLabel)}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <span>{isRtl ? "الخصم" : "Discount"}</span>
+                      <span>-{formatCurrency(discountAmount, locale, storeConfig.currencyLabel)}</span>
+                    </div>
+                  )}
+                  {orderType === "DELIVERY" && (
+                    <div className="flex justify-between text-[var(--fg-muted)]">
+                      <span>{t.deliveryFee}</span>
+                      <span>{formatCurrency(deliveryFee, locale, storeConfig.currencyLabel)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-base font-extrabold text-[var(--fg)] border-t border-[var(--border)] pt-3">
                     <span>{isRtl ? "الإجمالي النهائي" : "Total"}</span>
                     <span>{formatCurrency(grandTotal, locale, storeConfig.currencyLabel)}</span>
                   </div>

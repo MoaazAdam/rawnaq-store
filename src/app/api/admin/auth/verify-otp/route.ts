@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import {
   buildAdminCookieOptions,
-  isEmailAllowedForAdmin,
+  normalizeAdminRole,
   OTP_MAX_ATTEMPTS,
   signAdminSessionToken,
   verifyOtpHash,
@@ -48,9 +48,6 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.trim().toLowerCase();
-  if (!isEmailAllowedForAdmin(email)) {
-    return NextResponse.json({ error: "رمز التحقق غير صحيح" }, { status: 401 });
-  }
 
   const otpRecord = await prisma.adminOtp.findFirst({
     where: {
@@ -95,10 +92,12 @@ export async function POST(request: Request) {
     data: { usedAt: new Date() },
   });
 
+  const role = normalizeAdminRole(adminUser.role);
   const token = signAdminSessionToken({
     userId: adminUser.id,
     email: adminUser.email,
     name: adminUser.name,
+    role,
   });
 
   const response = NextResponse.json({
@@ -106,6 +105,7 @@ export async function POST(request: Request) {
     admin: {
       email: adminUser.email,
       name: adminUser.name,
+      role,
     },
   });
 

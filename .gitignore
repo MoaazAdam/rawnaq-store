@@ -23,3 +23,7 @@ storage/uploads/products/
 .DS_Store
 Thumbs.db
 *.log
+
+
+# Product images are hosted on Cloudinary
+public/images/products/

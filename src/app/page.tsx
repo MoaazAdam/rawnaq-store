@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { MapPin, Clock, MessageCircle, ArrowLeft, ArrowRight, Sparkles, ShieldCheck, Truck, HelpCircle } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { serializeProduct } from "@/lib/products";
+import { loadProductStatsMap, serializeProduct } from "@/lib/products";
 import { getPublicStoreConfig } from "@/lib/config";
 import { DEPARTMENTS } from "@/lib/constants";
 import { getServerLocale } from "@/lib/i18n-server";
@@ -22,6 +22,7 @@ import {
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { CatalogBrowser } from "@/components/store/CatalogBrowser";
+import { HeroCollage } from "@/components/store/HeroCollage";
 import { JsonLd } from "@/components/seo/JsonLd";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ? `${storeConfig.storeName} | أزياء عصرية ومفروشات راقية في القاهرة`
     : `${storeConfig.storeName} | Ready-to-Wear Fashion & Fine Bedding in Cairo`;
   const description = isAr
-    ? "تصفح تشكيلة رَونق للملابس الجاهزة (رجالي، حريمي، أطفال)، المفروشات القطنية المصرية، والأحذية. استلام مجاني من فرع مدينة نصر أو توصيل محلي."
-    : "Shop Rawnaq's curated collection of Men's, Women's, and Kids' apparel, Egyptian cotton bedding, and footwear with free Nasr City pickup or local Cairo delivery.";
+    ? "تصفح تشكيلة رَونق للملابس الجاهزة (رجالي، حريمي، أطفال)، المفروشات القطنية المصرية، والأحذية. استلام مجاني من فروعنا أو توصيل محلي سريع."
+    : "Shop Rawnaq's curated collection of Men's, Women's, and Kids' apparel, Egyptian cotton bedding, and footwear with free branch pickup or local Cairo delivery.";
 
   return {
     title: { absolute: title },
@@ -67,11 +68,15 @@ export default async function HomePage() {
   const DirectionalArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const dbProducts = await prisma.product.findMany({
-    include: { images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: true,
+    },
     orderBy: [{ inStock: "desc" }, { createdAt: "desc" }],
   });
 
-  const products = dbProducts.map(serializeProduct);
+  const statsMap = await loadProductStatsMap(dbProducts.map((p) => p.id));
+  const products = dbProducts.map((p) => serializeProduct(p, statsMap.get(p.id)));
   const areas = storeConfig.allowedDeliveryAreas
     .map((a) => translateArea(a, locale))
     .join(isRtl ? "، " : ", ");
@@ -101,11 +106,11 @@ export default async function HomePage() {
       <StoreHeader />
 
       <main className="flex-1">
-        {/* Editorial Minimalist Hero */}
+        {/* Editorial Split Hero */}
         <section className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--bg-elevated)]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7 space-y-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-6 space-y-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent)]">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{t.brandFull}</span>
@@ -116,7 +121,7 @@ export default async function HomePage() {
                   <span className="block text-[var(--accent)] mt-1">{t.heroTitle2}</span>
                 </h1>
 
-                <p className="text-base sm:text-lg text-[var(--fg-muted)] max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-[var(--fg-muted)] max-w-xl leading-relaxed">
                   {t.heroDesc}
                 </p>
 
@@ -140,7 +145,7 @@ export default async function HomePage() {
                 </div>
 
                 {/* Trust Pillars */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
                   <div className="flex items-center gap-2.5 text-xs text-[var(--fg-muted)]">
                     <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0" />
                     <span>{t.instantShopping}</span>
@@ -158,35 +163,38 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Department Quick Cards */}
-              <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-                {DEPARTMENTS.map((dept, index) => {
-                  const deptText = DEPARTMENT_TRANSLATIONS[dept.key]?.[locale] || dept;
-                  return (
-                    <Link
-                      key={dept.key}
-                      href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
-                      className={`group rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-all hover:border-[var(--accent)] hover:shadow-md ${
-                        index === 4 ? "col-span-2" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors">
-                          {deptText.label}
-                        </span>
-                        <DirectionalArrow
-                          className={`w-4 h-4 text-[var(--fg-muted)] group-hover:text-[var(--accent)] transition-transform ${
-                            isRtl ? "group-hover:-translate-x-1" : "group-hover:translate-x-1"
-                          }`}
-                        />
-                      </div>
-                      <p className="mt-1.5 text-xs text-[var(--fg-muted)] line-clamp-2">
-                        {deptText.description}
-                      </p>
-                    </Link>
-                  );
-                })}
+              {/* Editorial Visual Collage */}
+              <div className="lg:col-span-6">
+                <HeroCollage locale={locale} />
               </div>
+            </div>
+
+            {/* Department Strip */}
+            <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {DEPARTMENTS.map((dept) => {
+                const deptText = DEPARTMENT_TRANSLATIONS[dept.key]?.[locale] || dept;
+                return (
+                  <Link
+                    key={dept.key}
+                    href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
+                    className="group rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-all hover:border-[var(--accent)] hover:shadow-md"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors">
+                        {deptText.label}
+                      </span>
+                      <DirectionalArrow
+                        className={`w-4 h-4 shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--accent)] transition-transform ${
+                          isRtl ? "group-hover:-translate-x-1" : "group-hover:translate-x-1"
+                        }`}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs text-[var(--fg-muted)] line-clamp-2">
+                      {deptText.description}
+                    </p>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -289,10 +297,10 @@ export default async function HomePage() {
                 </span>
               </a>
               <Link
-                href={localizePath("/orders", locale)}
+                href={localizePath("/contact", locale)}
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
               >
-                <span>{isRtl ? "متابعة طلباتي" : "My Orders"}</span>
+                <span>{isRtl ? "تواصل معنا والفروع" : "Contact & Branches"}</span>
               </Link>
             </div>
           </div>

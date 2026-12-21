@@ -20,7 +20,7 @@ export function StoreFooter() {
   return (
     <footer className="mt-auto border-t border-[var(--border)] bg-[var(--bg-elevated)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand Summary */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
@@ -79,6 +79,45 @@ export function StoreFooter() {
               <li>
                 <Link href={localizePath("/checkout", locale)} className="hover:text-[var(--accent)] transition">
                   {t.checkout}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Store & Policies */}
+          <div className="space-y-3">
+            <h2 className="text-sm font-bold text-[var(--fg)]">
+              {isRtl ? "عن المتجر والسياسات" : "Store & Policies"}
+            </h2>
+            <ul className="space-y-2 text-sm text-[var(--fg-muted)]">
+              <li>
+                <Link href={localizePath("/about", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "من نحن" : "About Us"}
+                </Link>
+              </li>
+              <li>
+                <Link href={localizePath("/contact", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "تواصل معنا والفروع" : "Contact & Branches"}
+                </Link>
+              </li>
+              <li>
+                <Link href={localizePath("/policies/shipping", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "سياسة الشحن والتوصيل" : "Shipping & Delivery"}
+                </Link>
+              </li>
+              <li>
+                <Link href={localizePath("/policies/returns", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "سياسة الاستبدال والاسترجاع" : "Returns & Exchanges"}
+                </Link>
+              </li>
+              <li>
+                <Link href={localizePath("/policies/privacy", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "سياسة الخصوصية" : "Privacy Policy"}
+                </Link>
+              </li>
+              <li>
+                <Link href={localizePath("/policies/terms", locale)} className="hover:text-[var(--accent)] transition">
+                  {isRtl ? "الشروط والأحكام" : "Terms & Conditions"}
                 </Link>
               </li>
             </ul>

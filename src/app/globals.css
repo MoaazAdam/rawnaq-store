@@ -19,7 +19,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--fg);
-  font-family: var(--font-cairo), var(--font-tajawal), system-ui, sans-serif;
+  font-family: "Cairo", "Tajawal", system-ui, sans-serif;
 }
 
 ::selection {

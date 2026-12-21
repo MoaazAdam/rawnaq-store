@@ -12,7 +12,7 @@ export default async function AdminLoginPage() {
   }
 
   const { demoMode, allowedAdminEmails } = getServerSecurityConfig();
-  const demoEmail = allowedAdminEmails[0] || "demo-admin@tasaheel-demo.com";
+  const demoEmail = allowedAdminEmails[0] || "demo-admin@rawnaq-store.com";
 
   return <AdminLoginForm demoMode={demoMode} demoEmail={demoEmail} />;
 }

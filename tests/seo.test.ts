@@ -35,19 +35,22 @@ const sampleProduct: ProductDTO = {
   title: "قميص قطن مصري فاخر",
   description: "قميص رجالي من القطن المصري طويل التيلة.",
   price: 580,
+  compareAtPrice: null,
   department: "MEN",
   categoryType: "قميص",
   inStock: true,
   sizingType: "LETTERS",
   sizes: ["M", "L", "XL"],
   sizePrices: {},
+  sizeCompareAtPrices: {},
   colors: [{ name: "أبيض ناصع", hex: "#F5F5F4" }],
   maxOrderQuantity: 5,
   isDemo: true,
+  variants: [],
   images: [
     {
       id: "img_1",
-      url: "https://res.cloudinary.com/demo/image/upload/v1/tasaheel/shirt.jpg",
+      url: "https://res.cloudinary.com/demo/image/upload/v1/rawnaq/shirt.jpg",
       alt: "قميص قطن مصري",
       sortOrder: 0,
     },
@@ -188,19 +191,19 @@ describe("Media Optimization & Robots Directives", () => {
     );
     expect(
       optimizeImageUrl(
-        "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795/tasaheel/a.jpg",
+        "https://res.cloudinary.com/e1pgpnsf/image/upload/v1795/rawnaq/a.jpg",
         700
       )
     ).toBe(
-      "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto,w_700,c_limit/v1795/tasaheel/a.jpg"
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto,w_700,c_limit/v1795/rawnaq/a.jpg"
     );
     expect(
       optimizeImageUrl(
-        "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto/v1795/tasaheel/a.jpg",
+        "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto/v1795/rawnaq/a.jpg",
         700
       )
     ).toBe(
-      "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto/v1795/tasaheel/a.jpg"
+      "https://res.cloudinary.com/e1pgpnsf/image/upload/f_auto,q_auto/v1795/rawnaq/a.jpg"
     );
   });
 

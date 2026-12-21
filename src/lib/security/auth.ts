@@ -2,10 +2,20 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getServerSecurityConfig } from "@/lib/config";
+import {
+  ADMIN_ROLES,
+  ADMIN_ROLE_LABELS,
+  isAdminRole,
+  normalizeAdminRole,
+  type AdminRole,
+} from "./roles";
 
-export const ADMIN_SESSION_COOKIE = "tasaheel_admin_session";
+export { ADMIN_ROLES, ADMIN_ROLE_LABELS, isAdminRole, normalizeAdminRole, type AdminRole };
+
+export const ADMIN_SESSION_COOKIE = "rawnaq_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 export const OTP_TTL_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
@@ -14,6 +24,7 @@ export interface AdminSessionPayload {
   userId: string;
   email: string;
   name: string;
+  role: AdminRole;
   exp: number;
 }
 
@@ -54,6 +65,7 @@ export function signAdminSessionToken(payload: Omit<AdminSessionPayload, "exp">)
   const { authSecret } = getServerSecurityConfig();
   const fullPayload: AdminSessionPayload = {
     ...payload,
+    role: normalizeAdminRole(payload.role),
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
   const encoded = Buffer.from(JSON.stringify(fullPayload), "utf8").toString("base64url");
@@ -77,14 +89,20 @@ export function verifyAdminSessionToken(token: string | undefined): AdminSession
   if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
 
   try {
-    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as AdminSessionPayload;
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Partial<AdminSessionPayload>;
     if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }
-    if (!isEmailAllowedForAdmin(parsed.email)) {
+    if (!parsed.userId || !parsed.email || !parsed.name) {
       return null;
     }
-    return parsed;
+    return {
+      userId: parsed.userId,
+      email: parsed.email,
+      name: parsed.name,
+      role: normalizeAdminRole(parsed.role),
+      exp: parsed.exp,
+    };
   } catch {
     return null;
   }
@@ -96,28 +114,58 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
   const session = verifyAdminSessionToken(raw);
   if (!session) return null;
 
-  // Verify user still exists & active in DB
+  // Verify user still exists & active in DB and always trust DB role
   const user = await prisma.adminUser.findUnique({
     where: { id: session.userId },
-    select: { id: true, email: true, name: true, isActive: true },
+    select: { id: true, email: true, name: true, role: true, isActive: true },
   });
-  if (!user || !user.isActive || !isEmailAllowedForAdmin(user.email)) {
+  if (!user || !user.isActive) {
     return null;
   }
   return {
     userId: user.id,
     email: user.email,
     name: user.name,
+    role: normalizeAdminRole(user.role),
     exp: session.exp,
   };
 }
 
-export async function requireAdminPageSession(): Promise<AdminSessionPayload> {
+export async function requireAdminPageSession(allowedRoles?: AdminRole[]): Promise<AdminSessionPayload> {
   const session = await getAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
+  if (allowedRoles && !allowedRoles.includes(session.role)) {
+    redirect("/admin");
+  }
   return session;
+}
+
+export function hasAdminRole(session: Pick<AdminSessionPayload, "role">, allowedRoles: AdminRole[]): boolean {
+  return allowedRoles.includes(session.role);
+}
+
+export async function requireAdminRole(
+  allowedRoles: AdminRole[]
+): Promise<{ session: AdminSessionPayload; error: null } | { session: null; error: NextResponse }> {
+  const session = await getAdminSession();
+  if (!session) {
+    return {
+      session: null,
+      error: NextResponse.json({ error: "غير مصرح — يرجى تسجيل الدخول" }, { status: 401 }),
+    };
+  }
+  if (!allowedRoles.includes(session.role)) {
+    return {
+      session: null,
+      error: NextResponse.json(
+        { error: "ليست لديك صلاحية لتنفيذ هذا الإجراء" },
+        { status: 403 }
+      ),
+    };
+  }
+  return { session, error: null };
 }
 
 export function isHttpsRequest(request?: Request): boolean {

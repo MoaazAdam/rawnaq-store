@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { serializeProduct } from "@/lib/products";
+import { loadProductStatsMap, serializeProduct } from "@/lib/products";
 import { getPublicStoreConfig } from "@/lib/config";
 import { getServerLocale } from "@/lib/i18n-server";
 import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel, translateArea } from "@/lib/i18n";
@@ -87,11 +87,15 @@ export default async function DepartmentCollectionPage({
 
   const dbProducts = await prisma.product.findMany({
     where: { department: deptKey },
-    include: { images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: true,
+    },
     orderBy: [{ inStock: "desc" }, { createdAt: "desc" }],
   });
 
-  const products = dbProducts.map(serializeProduct);
+  const statsMap = await loadProductStatsMap(dbProducts.map((p) => p.id));
+  const products = dbProducts.map((p) => serializeProduct(p, statsMap.get(p.id)));
   const areas = storeConfig.allowedDeliveryAreas
     .map((a) => translateArea(a, locale))
     .join(isRtl ? "، " : ", ");

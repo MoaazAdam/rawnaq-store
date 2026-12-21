@@ -11,29 +11,114 @@ import {
   LogOut,
   ExternalLink,
   Globe,
+  RotateCcw,
+  Tag,
+  Users,
+  MessageSquare,
+  MapPin,
+  ShieldCheck,
+  History,
 } from "lucide-react";
 import { useAdminLocale } from "@/components/providers/AppProviders";
+import { ADMIN_ROLE_LABELS, type AdminRole } from "@/lib/security/roles";
 
 export function AdminShell({
   adminName,
   adminEmail,
+  adminRole = "SUPER_ADMIN",
   children,
 }: {
   adminName: string;
   adminEmail: string;
+  adminRole?: AdminRole;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { adminLocale, isAdminRtl, setAdminLocale } = useAdminLocale();
 
-  const navItems = [
-    { href: "/admin", label: isAdminRtl ? "نظرة عامة" : "Overview", icon: LayoutDashboard },
-    { href: "/admin/products", label: isAdminRtl ? "إدارة المنتجات" : "Products", icon: Package },
-    { href: "/admin/reservations", label: isAdminRtl ? "متابعة الحجوزات" : "Pickups", icon: Store },
-    { href: "/admin/delivery", label: isAdminRtl ? "متابعة طلبات التوصيل" : "Deliveries", icon: Truck },
-    { href: "/admin/cancelled", label: isAdminRtl ? "الطلبات الملغية" : "Cancelled", icon: Ban },
+  const allNavItems: Array<{
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    roles: AdminRole[];
+  }> = [
+    {
+      href: "/admin",
+      label: isAdminRtl ? "نظرة عامة والإحصائيات" : "Overview & Analytics",
+      icon: LayoutDashboard,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER", "INVENTORY_MANAGER"],
+    },
+    {
+      href: "/admin/products",
+      label: isAdminRtl ? "المنتجات والمخزون" : "Products & Inventory",
+      icon: Package,
+      roles: ["SUPER_ADMIN", "INVENTORY_MANAGER"],
+    },
+    {
+      href: "/admin/reservations",
+      label: isAdminRtl ? "حجوزات الفروع" : "In-Store Pickups",
+      icon: Store,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/delivery",
+      label: isAdminRtl ? "طلبات التوصيل" : "Delivery Orders",
+      icon: Truck,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/cancelled",
+      label: isAdminRtl ? "الطلبات الملغية" : "Cancelled Orders",
+      icon: Ban,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/returns",
+      label: isAdminRtl ? "المرتجعات والاستبدال" : "Returns & Exchanges",
+      icon: RotateCcw,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/coupons",
+      label: isAdminRtl ? "الكوبونات والعروض" : "Coupons & Discounts",
+      icon: Tag,
+      roles: ["SUPER_ADMIN"],
+    },
+    {
+      href: "/admin/customers",
+      label: isAdminRtl ? "العملاء" : "Customers CRM",
+      icon: Users,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/messages",
+      label: isAdminRtl ? "رسائل التواصل" : "Contact Inbox",
+      icon: MessageSquare,
+      roles: ["SUPER_ADMIN", "ORDER_MANAGER"],
+    },
+    {
+      href: "/admin/branches",
+      label: isAdminRtl ? "الفروع" : "Branches",
+      icon: MapPin,
+      roles: ["SUPER_ADMIN"],
+    },
+    {
+      href: "/admin/team",
+      label: isAdminRtl ? "الفريق والصلاحيات" : "Team & Roles",
+      icon: ShieldCheck,
+      roles: ["SUPER_ADMIN"],
+    },
+    {
+      href: "/admin/audit-log",
+      label: isAdminRtl ? "سجل النشاط" : "Audit Log",
+      icon: History,
+      roles: ["SUPER_ADMIN"],
+    },
   ];
+
+  const navItems = allNavItems.filter((item) => item.roles.includes(adminRole));
+  const roleLabel = ADMIN_ROLE_LABELS[adminRole]?.[adminLocale] || adminRole;
 
   const handleLogout = async () => {
     await fetch("/api/admin/auth/logout", { method: "POST" });
@@ -49,7 +134,7 @@ export function AdminShell({
           isAdminRtl ? "lg:border-l" : "lg:border-r"
         }`}
       >
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="flex items-center justify-between gap-2">
             <Link href="/admin" className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-fg)]">
@@ -76,7 +161,7 @@ export function AdminShell({
             </button>
           </div>
 
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active =
@@ -88,7 +173,7 @@ export function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap transition ${
                     active
                       ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm"
                       : "text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
@@ -103,9 +188,10 @@ export function AdminShell({
         </div>
 
         <div className="hidden lg:block space-y-3 border-t border-[var(--border)] pt-4">
-          <div className="text-xs space-y-0.5">
-            <div className="font-bold text-[var(--fg)]">
-              {!isAdminRtl && adminName.includes("تجريبي") ? "Rawnaq Demo Admin" : adminName}
+          <div className="text-xs space-y-1">
+            <div className="font-bold text-[var(--fg)]">{adminName}</div>
+            <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+              {roleLabel}
             </div>
             <div className="text-[var(--fg-muted)] truncate" dir="ltr">
               {adminEmail}
@@ -136,10 +222,15 @@ export function AdminShell({
       {/* Main Content */}
       <div className="flex-1 min-w-0">
         <div className="lg:hidden flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs">
-          <span className="font-semibold text-[var(--fg-muted)]" dir="ltr">
-            {adminEmail}
-          </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-semibold text-[var(--fg-muted)] truncate" dir="ltr">
+              {adminEmail}
+            </span>
+            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)] shrink-0">
+              {roleLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
             <Link href="/" target="_blank" className="text-[var(--accent)] font-semibold">
               {isAdminRtl ? "المتجر" : "Store"}
             </Link>

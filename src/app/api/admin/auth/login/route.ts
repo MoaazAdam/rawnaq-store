@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import {
   generateSixDigitOtp,
   hashOtpCode,
-  isEmailAllowedForAdmin,
   OTP_TTL_MINUTES,
   verifyPassword,
 } from "@/lib/security/auth";
@@ -51,10 +50,6 @@ export async function POST(request: Request) {
 
   const email = parsed.data.email.trim().toLowerCase();
   const genericError = "بيانات الدخول غير صحيحة أو البريد غير مصرح له.";
-
-  if (!isEmailAllowedForAdmin(email)) {
-    return NextResponse.json({ error: genericError }, { status: 401 });
-  }
 
   const adminUser = await prisma.adminUser.findUnique({
     where: { email },

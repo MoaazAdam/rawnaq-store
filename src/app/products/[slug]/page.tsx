@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { serializeProduct } from "@/lib/products";
+import { loadProductStatsMap, serializeProduct } from "@/lib/products";
 import { getPublicStoreConfig } from "@/lib/config";
 import { getServerLocale } from "@/lib/i18n-server";
 import { DEPARTMENT_TRANSLATIONS, localizeProduct } from "@/lib/i18n";
@@ -91,7 +91,10 @@ export default async function ProductPage({
 
   const dbProduct = await prisma.product.findFirst({
     where: { OR: [{ slug: decoded }, { id: decoded }] },
-    include: { images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: true,
+    },
   });
 
   if (!dbProduct) {
@@ -103,7 +106,8 @@ export default async function ProductPage({
     permanentRedirect(localizePath(`/products/${dbProduct.slug}`, locale));
   }
 
-  const product = serializeProduct(dbProduct);
+  const statsMap = await loadProductStatsMap([dbProduct.id]);
+  const product = serializeProduct(dbProduct, statsMap.get(dbProduct.id));
   const localized = localizeProduct(product, locale);
   const storeConfig = getPublicStoreConfig();
 
@@ -112,12 +116,15 @@ export default async function ProductPage({
       department: dbProduct.department,
       id: { not: dbProduct.id },
     },
-    include: { images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: true,
+    },
     take: 4,
     orderBy: { createdAt: "desc" },
   });
 
-  const related = relatedDb.map(serializeProduct);
+  const related = relatedDb.map((p) => serializeProduct(p));
   const deptLabel =
     DEPARTMENT_TRANSLATIONS[product.department]?.[locale]?.label || product.department;
   const deptSlug = getDepartmentSlug(product.department);

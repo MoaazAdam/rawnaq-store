@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, PackageSearch, Menu, X, Store, Globe, LogOut } from "lucide-react";
+import { ShoppingBag, PackageSearch, Menu, X, Store, Globe, LogOut, Heart } from "lucide-react";
 import { useState } from "react";
 import { useCart, useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 import { DEPARTMENTS } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
 import { getDepartmentSlug, localizePath } from "@/lib/seo";
 import { GoogleLogo } from "./GoogleLogo";
+import { NotificationsBell } from "./NotificationsBell";
 
 export function StoreHeader() {
   const { totalCount, setDrawerOpen } = useCart();
+  const { count: wishlistCount } = useWishlist();
   const { customer, signInWithGoogle, signOutCustomer } = useCustomerAuth();
   const { locale, isRtl, setLocale, t } = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -118,6 +121,21 @@ export function StoreHeader() {
                 </Link>
               </div>
             )}
+
+            <Link
+              href={localizePath("/wishlist", locale)}
+              aria-label={isRtl ? "المفضلة" : "Wishlist"}
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-rose-400 hover:text-rose-500 transition"
+            >
+              <Heart className="w-4 h-4" />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {wishlistCount > 9 ? "9+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <NotificationsBell />
 
             <button
               type="button"

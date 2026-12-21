@@ -48,6 +48,12 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 - **Storage Abstraction Layer (`StorageAdapter`):**
   - Supports **Cloudinary** (cloud CDN with signed REST uploads & automatic cleanup on product delete) and **Local Storage** out of the box.
 
+### 🆕 Latest Additions
+- **Customer:** wishlist, saved addresses and profile, returns, coupons at checkout, notifications, and About, Contact and policy pages.
+- **Admin:** analytics charts, coupons, branches, customers, messages, returns, team roles, audit log, bulk product actions, and printable invoices.
+- **Payments:** adapter layer with a sandbox provider and a Paymob adapter with a webhook endpoint.
+- **Images:** product images are hosted on Cloudinary; the static hero images live in `public/images/hero/`.
+
 ### 🔍 SEO, GEO & Bilingual Routing
 - **Deterministic Locale URLs (`src/middleware.ts`):** Arabic (`ar`) serves at canonical root paths (`/`, `/products/[slug]`, `/collections/[department]`), English (`en`) serves under `/en/...`, and `/ar/...` redirects (`308`) to unprefixed canonical URLs.
 - **Department Collection Pages (`/collections/[department]`):** Dedicated indexable pages for `men`, `women`, `kids`, `furnishings`, and `footwear` with localized metadata, `hreflang` alternates (`ar-EG`, `ar`, `en`, `x-default`), and `CollectionPage` / `ItemList` JSON-LD.

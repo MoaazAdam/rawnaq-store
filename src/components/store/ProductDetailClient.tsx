@@ -13,8 +13,14 @@ import {
   Truck,
   ArrowRight,
   ArrowLeft,
+  Heart,
 } from "lucide-react";
-import { getProductUnitPrice, type ProductDTO } from "@/lib/products";
+import {
+  getProductCompareAtPrice,
+  getProductUnitPrice,
+  type ProductDTO,
+} from "@/lib/products";
+import { getDiscountPercent } from "@/lib/inventory";
 import {
   DEPARTMENT_TRANSLATIONS,
   getCurrencyLabel,
@@ -25,13 +31,16 @@ import {
 import { optimizeImageUrl } from "@/lib/media";
 import { getDepartmentSlug, getProductFaqs, localizePath } from "@/lib/seo";
 import { useCart, useLocale } from "@/components/providers/AppProviders";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 
 export function ProductDetailClient({ product }: { product: ProductDTO }) {
   const { addItem, setDrawerOpen, storeConfig } = useCart();
   const { locale, isRtl, t } = useLocale();
+  const wishlist = useWishlist();
   const localized = localizeProduct(product, locale);
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0] || "");
   const [selectedColorName, setSelectedColorName] = useState<string>(
     product.colors[0]?.name || ""
@@ -46,6 +55,8 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
   const hasSizes = product.sizes.length > 0;
   const hasColors = product.colors.length > 0;
   const activePrice = getProductUnitPrice(product, hasSizes ? selectedSize : undefined);
+  const compareAtPrice = getProductCompareAtPrice(product, hasSizes ? selectedSize : undefined);
+  const discountPct = getDiscountPercent(activePrice, compareAtPrice);
   const departmentSlug = getDepartmentSlug(product.department);
   const departmentLabel =
     DEPARTMENT_TRANSLATIONS[product.department]?.[locale]?.label || product.department;
@@ -54,8 +65,25 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
     .map((a) => translateArea(a, locale))
     .join(isRtl ? "، " : ", ");
 
+  // Live Variant Stock lookup
+  const activeVariant = product.variants.find(
+    (v) =>
+      v.size === (hasSizes ? selectedSize : "") &&
+      v.color === (hasColors ? selectedColorObj?.name || "" : "")
+  );
+  const variantStock = activeVariant ? activeVariant.stockQuantity : null;
+  const lowThreshold = activeVariant ? activeVariant.lowStockThreshold : 3;
+  const isVariantSoldOut = variantStock !== null && variantStock <= 0;
+  const isLowStock = variantStock !== null && variantStock > 0 && variantStock <= lowThreshold;
+  const canPurchase = product.inStock && !isVariantSoldOut;
+  const maxAllowedQty =
+    variantStock !== null
+      ? Math.max(1, Math.min(product.maxOrderQuantity, variantStock))
+      : product.maxOrderQuantity;
+  const isWished = wishlist.has(product.id);
+
   const handleAddToCart = () => {
-    if (!product.inStock) return;
+    if (!canPurchase) return;
     if ((hasSizes && !selectedSize) || (hasColors && !selectedColorObj)) return;
 
     const result = addItem(
@@ -67,10 +95,10 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
         price: activePrice,
         selectedSize: hasSizes ? selectedSize : "",
         selectedColor: hasColors && selectedColorObj ? selectedColorObj.name : "",
-        selectedColorHex: selectedColorObj?.hex,
-        maxOrderQuantity: product.maxOrderQuantity,
+        selectedColorHex: selectedColorObj?.hex || undefined,
+        maxOrderQuantity: maxAllowedQty,
       },
-      quantity
+      Math.min(quantity, maxAllowedQty)
     );
 
     if (result.ok) {
@@ -112,42 +140,59 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
         {/* Interactive Multi-Image Gallery */}
         <div className="lg:col-span-6 space-y-3">
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-subtle)]">
-            <img
-              src={currentImage}
-              alt={
-                locale === "ar"
-                  ? images[activeImageIdx]?.alt || `${localized.title} — ${localized.categoryType}`
-                  : `${localized.title} — ${localized.categoryType}`
-              }
-              width={800}
-              height={1000}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className={`h-full w-full object-cover ${
-                !product.inStock ? "opacity-70 grayscale-[25%]" : ""
-              }`}
-            />
+            {!imgFailed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={currentImage}
+                alt={
+                  locale === "ar"
+                    ? images[activeImageIdx]?.alt || `${localized.title} — ${localized.categoryType}`
+                    : `${localized.title} — ${localized.categoryType}`
+                }
+                width={800}
+                height={1000}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                onError={() => setImgFailed(true)}
+                className={`h-full w-full object-cover ${
+                  !canPurchase ? "opacity-70 grayscale-[25%]" : ""
+                }`}
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#f3ece2] via-[#e9decb] to-[#d8c4a6] p-8 text-center">
+                <span className="text-lg font-bold text-[#6e583b]">{localized.categoryType}</span>
+                <span className="mt-2 text-sm text-[#7c694e]">{localized.title}</span>
+              </div>
+            )}
 
-            <span
-              className={`absolute top-4 right-4 rounded-full px-3.5 py-1.5 text-xs font-bold border backdrop-blur-md ${
-                product.inStock
-                  ? "bg-emerald-950/80 text-emerald-100 border-emerald-400/30"
-                  : "bg-rose-950/85 text-rose-100 border-rose-400/30"
-              }`}
-            >
-              {product.inStock
-                ? locale === "ar" ? "متوفر الآن" : "In Stock"
-                : locale === "ar" ? "غير متوفر حالياً" : "Out of Stock"}
-            </span>
+            <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5">
+              <span
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold border backdrop-blur-md ${
+                  canPurchase
+                    ? "bg-emerald-950/80 text-emerald-100 border-emerald-400/30"
+                    : "bg-rose-950/85 text-rose-100 border-rose-400/30"
+                }`}
+              >
+                {canPurchase
+                  ? locale === "ar" ? "متوفر الآن" : "In Stock"
+                  : locale === "ar" ? "نفد / غير متوفر" : "Sold Out"}
+              </span>
+              {discountPct > 0 && (
+                <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-extrabold text-white shadow">
+                  {isRtl ? `خصم ${discountPct}%` : `${discountPct}% OFF`}
+                </span>
+              )}
+            </div>
 
             {images.length > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() =>
-                    setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
-                  }
+                  onClick={() => {
+                    setImgFailed(false);
+                    setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length);
+                  }}
                   aria-label={isRtl ? "الصورة السابقة" : "Previous image"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/80 transition"
                 >
@@ -155,7 +200,10 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
+                  onClick={() => {
+                    setImgFailed(false);
+                    setActiveImageIdx((prev) => (prev + 1) % images.length);
+                  }}
                   aria-label={isRtl ? "الصورة التالية" : "Next image"}
                   className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/80 transition"
                 >
@@ -173,13 +221,17 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
                   type="button"
                   aria-label={isRtl ? `عرض الصورة ${idx + 1}` : `View image ${idx + 1}`}
                   aria-pressed={idx === activeImageIdx}
-                  onClick={() => setActiveImageIdx(idx)}
+                  onClick={() => {
+                    setImgFailed(false);
+                    setActiveImageIdx(idx);
+                  }}
                   className={`aspect-square overflow-hidden rounded-xl border-2 transition ${
                     idx === activeImageIdx
                       ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/25"
                       : "border-[var(--border)] opacity-75 hover:opacity-100"
                   }`}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={optimizeImageUrl(img.url, 240)}
                     alt={locale === "ar" ? img.alt : `${localized.title} (${idx + 1})`}
@@ -198,29 +250,37 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
         {/* Product Info & Selection */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2 border-b border-[var(--border)] pb-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={localizePath(`/collections/${departmentSlug}`, locale)}
-                className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--accent)] hover:opacity-90 transition"
-              >
-                {departmentLabel}
-              </Link>
-              <span className="rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--fg-muted)]">
-                {localized.categoryType}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={localizePath(`/collections/${departmentSlug}`, locale)}
+                  className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--accent)] hover:opacity-90 transition"
+                >
+                  {departmentLabel}
+                </Link>
+                <span className="rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--fg-muted)]">
+                  {localized.categoryType}
+                </span>
+              </div>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fg)] pt-1">
               {localized.title}
             </h1>
 
-            <div className="flex items-baseline gap-2 pt-2">
+            <div className="flex flex-wrap items-baseline gap-3 pt-2">
               <span className="text-3xl font-extrabold text-[var(--fg)]">
                 {activePrice.toLocaleString(locale === "ar" ? "ar-EG" : "en-US")}
               </span>
               <span className="text-base font-semibold text-[var(--fg-muted)]">
                 {getCurrencyLabel(locale, storeConfig.currencyLabel)}
               </span>
+              {discountPct > 0 && compareAtPrice && (
+                <span className="text-lg text-[var(--fg-muted)] line-through">
+                  {compareAtPrice.toLocaleString(locale === "ar" ? "ar-EG" : "en-US")}{" "}
+                  {getCurrencyLabel(locale, storeConfig.currencyLabel)}
+                </span>
+              )}
             </div>
           </div>
 
@@ -228,7 +288,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             {localized.description}
           </p>
 
-          {/* Colors (hidden if product has no colors) */}
+          {/* Colors (no dot when hex is empty) */}
           {hasColors && (
             <div className="space-y-2.5">
               <div className="text-sm font-bold text-[var(--fg)]">
@@ -247,6 +307,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
                       aria-pressed={active}
                       onClick={() => {
                         setSelectedColorName(color.name);
+                        setQuantity(1);
                         if (color.imageUrl) {
                           const idx = images.findIndex((img) => img.url === color.imageUrl);
                           if (idx !== -1) setActiveImageIdx(idx);
@@ -272,7 +333,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             </div>
           )}
 
-          {/* Dynamic Sizes (hidden if product has no sizes) */}
+          {/* Dynamic Sizes with variant stock check */}
           {hasSizes && (
             <div className="space-y-2.5">
               <div className="text-sm font-bold text-[var(--fg)]">
@@ -282,16 +343,25 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
               <div className="flex flex-wrap items-center gap-2">
                 {product.sizes.map((size) => {
                   const active = size === selectedSize;
+                  const v = product.variants.find(
+                    (vr) => vr.size === size && vr.color === (hasColors ? selectedColorObj?.name || "" : "")
+                  );
+                  const soldOut = v !== undefined && v.stockQuantity <= 0;
                   return (
                     <button
                       key={size}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setSelectedSize(size)}
+                      onClick={() => {
+                        setSelectedSize(size);
+                        setQuantity(1);
+                      }}
                       className={`min-w-12 rounded-xl border px-4 py-2 text-sm font-bold transition ${
                         active
                           ? "border-[var(--accent)] bg-[var(--fg)] text-[var(--bg)] shadow-sm"
-                          : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--accent)]/60"
+                          : soldOut
+                            ? "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--fg-muted)] line-through opacity-60"
+                            : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--accent)]/60"
                       }`}
                     >
                       {size}
@@ -302,13 +372,27 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             </div>
           )}
 
-          {/* Quantity + Add to Cart */}
+          {/* Stock urgency cue */}
+          {isVariantSoldOut && (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300">
+              {isRtl ? "هذا المقاس/اللون نفد حالياً — اختر خياراً آخر." : "This size/color is currently sold out."}
+            </div>
+          )}
+          {isLowStock && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+              {isRtl
+                ? `متبقي ${variantStock} قطع فقط!`
+                : `Only ${variantStock} left!`}
+            </div>
+          )}
+
+          {/* Quantity + Add to Cart + Wishlist */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             <div className="inline-flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 sm:w-36">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={!product.inStock || quantity <= 1}
+                disabled={!canPurchase || quantity <= 1}
                 className="p-2 text-[var(--fg)] disabled:opacity-40"
                 aria-label={isRtl ? "إنقاص الكمية" : "Decrease quantity"}
               >
@@ -317,10 +401,8 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
               <span className="text-base font-bold tabular-nums">{quantity}</span>
               <button
                 type="button"
-                onClick={() =>
-                  setQuantity((q) => Math.min(product.maxOrderQuantity, q + 1))
-                }
-                disabled={!product.inStock || quantity >= product.maxOrderQuantity}
+                onClick={() => setQuantity((q) => Math.min(maxAllowedQty, q + 1))}
+                disabled={!canPurchase || quantity >= maxAllowedQty}
                 className="p-2 text-[var(--fg)] disabled:opacity-40"
                 aria-label={isRtl ? "زيادة الكمية" : "Increase quantity"}
               >
@@ -331,22 +413,33 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={!product.inStock}
+              disabled={!canPurchase}
               className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold transition shadow-sm ${
-                product.inStock
+                canPurchase
                   ? "bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90"
                   : "bg-[var(--bg-subtle)] text-[var(--fg-muted)] cursor-not-allowed border border-[var(--border)]"
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>
-                {product.inStock ? t.addToCart : t.unavailableNow}
-              </span>
+              <span>{canPurchase ? t.addToCart : isRtl ? "نفد" : "Sold Out"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void wishlist.toggle(product.id)}
+              aria-label={isRtl ? "إضافة للمفضلة" : "Add to Wishlist"}
+              className={`inline-flex items-center justify-center rounded-xl border px-4 py-3.5 transition ${
+                isWished
+                  ? "border-rose-500/40 bg-rose-500/10 text-rose-600"
+                  : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-rose-400"
+              }`}
+            >
+              <Heart className={`w-5 h-5 ${isWished ? "fill-current" : ""}`} />
             </button>
           </div>
 
           <p className="text-xs text-[var(--fg-muted)]">
-            {t.maxQtyNote} {product.maxOrderQuantity} {t.piecesPerOrder}
+            {t.maxQtyNote} {maxAllowedQty} {t.piecesPerOrder}
           </p>
 
           {/* Fulfillment Highlights */}
@@ -376,14 +469,14 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>
               {locale === "ar"
-                ? "أتمم طلبك مباشرة باسمك ورقم هاتفك فقط."
-                : "Complete your order directly using just your name and phone number."}
+                ? "استبدال واسترجاع مرن خلال 14 يوماً."
+                : "Easy 14-day returns and exchanges."}
             </span>
           </div>
         </div>
       </article>
 
-      {/* Structured Specifications & Product Q&A (GEO Citability) */}
+      {/* Structured Specifications & Product Q&A */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-[var(--border)] pt-8">
         <div className="lg:col-span-6 rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
           <h2 className="text-lg font-extrabold text-[var(--fg)]">

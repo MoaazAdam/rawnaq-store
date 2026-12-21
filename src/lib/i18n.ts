@@ -35,8 +35,9 @@ export const DEPARTMENT_TRANSLATIONS: Record<
 
 export const DEMO_PRODUCT_TRANSLATIONS: Record<
   string,
-  { titleEn: string; descriptionEn: string; categoryEn: string }
+  { titleEn: string; descriptionEn: string; categoryEn: string; titleAr?: string; descriptionAr?: string }
 > = {
+  // --- MEN (4) ---
   "mens-egyptian-cotton-shirt-classic": {
     titleEn: "Men's Luxury Egyptian Cotton Shirt - Classic White",
     descriptionEn:
@@ -49,29 +50,105 @@ export const DEMO_PRODUCT_TRANSLATIONS: Record<
       "Stretch-comfort gabardine chino trousers with balanced tailoring, ideal for office days and evening outings.",
     categoryEn: "Trousers",
   },
+  "mens-pique-polo-shirt": {
+    titleEn: "Men's Cotton Piqué Polo Shirt - Forest Green",
+    descriptionEn:
+      "Breathable combed cotton piqué polo shirt with ribbed collar and clean silhouette, ideal for smart-casual weekends.",
+    categoryEn: "Polo Shirt",
+  },
+  "mens-minimal-casual-jacket": {
+    titleEn: "Men's Minimalist Casual Overshirt Jacket - Taupe",
+    descriptionEn:
+      "Structured cotton-twill overshirt jacket with matte tonal buttons and relaxed layering fit for transitional weather.",
+    categoryEn: "Jacket",
+  },
+  // --- WOMEN (4) ---
   "womens-luxury-crepe-abaya": {
     titleEn: "Women's Luxury Crepe Abaya with Bronze Embroidery",
     descriptionEn:
       "Elegant modest abaya crafted from royal crepe fabric in warm champagne-taupe with delicate bronze cuff embroidery.",
     categoryEn: "Abaya",
   },
+  "womens-linen-midi-dress": {
+    titleEn: "Women's Flowy Linen Midi Dress - Ivory",
+    descriptionEn:
+      "Breezy pure linen midi dress with a flattering waist tie and airy drape designed for warm days and refined outings.",
+    categoryEn: "Dress",
+  },
+  "womens-satin-draped-blouse": {
+    titleEn: "Women's Soft Satin Draped Blouse - Champagne",
+    descriptionEn:
+      "Lustrous matte-satin blouse with delicate cuffs and effortless drape that pairs seamlessly with tailored trousers.",
+    categoryEn: "Blouse",
+  },
+  "womens-wide-leg-trousers": {
+    titleEn: "Women's Tailored Wide-Leg Trousers - Espresso",
+    descriptionEn:
+      "High-waisted wide-leg crepe trousers with crisp front pleats offering fluid movement from office to evening.",
+    categoryEn: "Women's Pants",
+  },
+  // --- KIDS (3) ---
   "kids-cotton-two-piece-set": {
     titleEn: "Kids' Soft 2-Piece Cotton Outfit (Olive & Beige)",
     descriptionEn:
       "Comfortable two-piece cotton set featuring an olive crewneck sweatshirt and relaxed beige joggers, gentle on kids' skin.",
     categoryEn: "Kids Set",
   },
+  "kids-girls-summer-dress": {
+    titleEn: "Girls' Floral Cotton Summer Dress - Peach Ivory",
+    descriptionEn:
+      "Lightweight 100% cotton dress with delicate flutter sleeves and soft lining crafted for active summer play.",
+    categoryEn: "Girls Dress",
+  },
+  "kids-fleece-zip-hoodie": {
+    titleEn: "Kids' Cozy Brushed Cotton Hoodie - Oatmeal",
+    descriptionEn:
+      "Warm brushed cotton hoodie with durable cuffs and soft jersey-lined hood for chilly mornings and school days.",
+    categoryEn: "Kids Hoodie",
+  },
+  // --- FURNISHINGS (3) ---
   "luxury-hotel-duvet-quilt": {
     titleEn: "Luxury Hotel Cotton Sateen Duvet Set (6 Pieces)",
     descriptionEn:
       "Hotel-grade 100% Egyptian cotton sateen bedding set with subtle bronze border embroidery for a refined bedroom aesthetic.",
     categoryEn: "Duvet Set",
   },
+  "egyptian-cotton-towel-set": {
+    titleEn: "Egyptian Cotton Spa Towel Set (4 Pieces) - Sand",
+    descriptionEn:
+      "Plush 650 GSM combed Egyptian cotton towel set offering rapid absorption and lasting softness wash after wash.",
+    categoryEn: "Towel Set",
+  },
+  "sateen-fitted-bed-sheet-set": {
+    titleEn: "Silky Cotton Sateen Bed Sheet Set (4 Pieces) - Pearl",
+    descriptionEn:
+      "400-thread-count breathable cotton sateen sheet set featuring deep pockets and subtle double-stitch edging.",
+    categoryEn: "Bed Sheet",
+  },
+  // --- FOOTWEAR (4) ---
   "minimalist-everyday-sneakers": {
     titleEn: "Minimalist Everyday Casual Sneakers - Warm Camel",
     descriptionEn:
       "Lightweight everyday sneakers with cushioned anatomical soles and durable suede-canvas trim for all-day comfort.",
     categoryEn: "Sneakers",
+  },
+  "classic-leather-derby-shoes": {
+    titleEn: "Classic Hand-Finished Leather Derby Shoes - Dark Brown",
+    descriptionEn:
+      "Full-grain calfskin derby shoes with cushioned leather insoles and stitched rubber outsole for formal elegance.",
+    categoryEn: "Classic Shoes",
+  },
+  "comfort-leather-summer-sandals": {
+    titleEn: "Comfort Anatomical Summer Sandals - Tan",
+    descriptionEn:
+      "Ergonomic cork-cushion sandals wrapped in soft leather straps built for effortless walking on warm days.",
+    categoryEn: "Sandals",
+  },
+  "suede-penny-loafers": {
+    titleEn: "Smart-Casual Suede Penny Loafers - Warm Taupe",
+    descriptionEn:
+      "Supple Italian-style suede loafers with flexible driving sole that transitions effortlessly from day to night.",
+    categoryEn: "Casual Shoes",
   },
 };
 

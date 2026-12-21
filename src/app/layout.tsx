@@ -1,25 +1,10 @@
 import type { Metadata } from "next";
-import { Cairo, Tajawal } from "next/font/google";
 import "./globals.css";
 import { getPublicStoreConfig } from "@/lib/config";
 import { getServerAdminLocale, getServerLocale } from "@/lib/i18n-server";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/seo";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { CartDrawer } from "@/components/cart/CartDrawer";
-
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  variable: "--font-cairo",
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-const tajawal = Tajawal({
-  subsets: ["arabic", "latin"],
-  variable: "--font-tajawal",
-  weight: ["400", "500", "700"],
-  display: "swap",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getServerLocale();
@@ -111,11 +96,15 @@ export default async function RootLayout({
   const adminLocale = await getServerAdminLocale();
 
   return (
-    <html
-      lang={locale}
-      dir={locale === "ar" ? "rtl" : "ltr"}
-      className={`${cairo.variable} ${tajawal.variable}`}
-    >
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen antialiased flex flex-col bg-[var(--bg)] text-[var(--fg)]">
         <AppProviders
           storeConfig={storeConfig}

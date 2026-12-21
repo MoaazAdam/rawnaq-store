@@ -5,6 +5,8 @@ import { getCustomerSession } from "@/lib/security/customer-auth";
 import { verifySameOrigin } from "@/lib/security/validation";
 import { CLIENT_MODIFIABLE_STATUSES, serializeCustomerOrder } from "@/lib/orders";
 import { getProductUnitPrice, serializeProduct } from "@/lib/products";
+import { restoreVariantStock } from "@/lib/inventory";
+import { buildPaymentNotification, createCustomerNotification } from "@/lib/notifications";
 
 const myOrderPatchSchema = z.discriminatedUnion("action", [
   z.object({
@@ -36,6 +38,7 @@ export async function GET() {
   const orders = await prisma.order.findMany({
     where: { customerUserId: customer.userId },
     include: {
+      pickupBranch: true,
       items: {
         include: {
           product: {
@@ -84,6 +87,7 @@ export async function PATCH(request: Request) {
       customerUserId: customer.userId,
     },
     include: {
+      pickupBranch: true,
       items: {
         include: {
           product: {
@@ -106,14 +110,51 @@ export async function PATCH(request: Request) {
   }
 
   if (data.action === "CANCEL") {
-    const cancelled = await prisma.order.update({
-      where: { id: order.id },
-      data: { status: "CANCELLED" },
-      include: { items: { include: { product: true } } },
+    const isPaid = order.paymentStatus === "PAID";
+    const nextPaymentStatus = isPaid ? "REFUND_PENDING" : order.paymentStatus;
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      await restoreVariantStock(
+        order.items
+          .filter((i) => i.productId)
+          .map((i) => ({
+            productId: i.productId as string,
+            size: i.selectedSize,
+            color: i.selectedColor,
+            quantity: i.quantity,
+          })),
+        tx
+      );
+
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: { status: "CANCELLED", paymentStatus: nextPaymentStatus },
+        include: { pickupBranch: true, items: { include: { product: true } } },
+      });
+
+      if (isPaid) {
+        const payNotif = buildPaymentNotification({
+          referenceCode: order.referenceCode,
+          paymentStatus: "REFUND_PENDING",
+        });
+        await createCustomerNotification(
+          {
+            customerUserId: customer.userId,
+            orderId: order.id,
+            type: "PAYMENT_UPDATE",
+            ...payNotif,
+            href: "/orders",
+          },
+          tx
+        );
+      }
+
+      return updated;
     });
     return NextResponse.json({ order: serializeCustomerOrder(cancelled) });
   }
 
+  const isPaidOrder = order.paymentStatus === "PAID";
   const existingItemMap = new Map(order.items.map((item) => [item.id, item]));
   const updates: Array<{
     itemId: string;
@@ -135,6 +176,13 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (isPaidOrder && incoming.quantity !== existing.quantity) {
+      return NextResponse.json(
+        { error: "الطلب مدفوع بالفعل — لا يمكن تغيير الكمية مباشرة." },
+        { status: 400 }
+      );
+    }
+
     const serializedProd = serializeProduct(existing.product);
     if (serializedProd.sizes.length > 0 && !serializedProd.sizes.includes(incoming.selectedSize)) {
       return NextResponse.json({ error: "Selected size unavailable" }, { status: 400 });
@@ -149,12 +197,20 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Quantity exceeds maximum limit" }, { status: 400 });
     }
 
+    const unitPrice = getProductUnitPrice(serializedProd, incoming.selectedSize);
+    if (isPaidOrder && unitPrice !== existing.unitPriceSnapshot) {
+      return NextResponse.json(
+        { error: "الطلب مدفوع بالفعل — يُسمح فقط باستبدال المقاس أو اللون بنفس السعر." },
+        { status: 400 }
+      );
+    }
+
     updates.push({
       itemId: existing.id,
       selectedSize: incoming.selectedSize,
       selectedColor: incoming.selectedColor,
       quantity: incoming.quantity,
-      unitPrice: getProductUnitPrice(serializedProd, incoming.selectedSize),
+      unitPrice,
     });
   }
 
@@ -166,48 +222,7 @@ export async function PATCH(request: Request) {
     const price = upd ? upd.unitPrice : item.unitPriceSnapshot;
     newSubtotal += price * qty;
   }
-  const newTotal = newSubtotal + order.deliveryFee;
-
-  let prevHistory: Array<{
-    editedAt: string;
-    productTitle: string;
-    from: { size: string; color: string; quantity: number };
-    to: { size: string; color: string; quantity: number };
-  }> = [];
-  try {
-    const parsedHistory = JSON.parse(order.editHistoryJson || "[]");
-    if (Array.isArray(parsedHistory)) prevHistory = parsedHistory;
-  } catch {
-    prevHistory = [];
-  }
-
-  const nowIso = new Date().toISOString();
-  const newEntries: typeof prevHistory = [];
-  for (const upd of updates) {
-    const existing = existingItemMap.get(upd.itemId);
-    if (!existing) continue;
-    if (
-      existing.selectedSize !== upd.selectedSize ||
-      existing.selectedColor !== upd.selectedColor ||
-      existing.quantity !== upd.quantity
-    ) {
-      newEntries.push({
-        editedAt: nowIso,
-        productTitle: existing.productTitleSnapshot,
-        from: {
-          size: existing.selectedSize,
-          color: existing.selectedColor,
-          quantity: existing.quantity,
-        },
-        to: {
-          size: upd.selectedSize,
-          color: upd.selectedColor,
-          quantity: upd.quantity,
-        },
-      });
-    }
-  }
-  const nextHistoryJson = JSON.stringify([...newEntries, ...prevHistory]);
+  const newTotal = Math.max(0, newSubtotal - (order.discountAmount || 0) + order.deliveryFee);
 
   await prisma.$transaction(async (tx) => {
     for (const upd of updates) {
@@ -226,14 +241,13 @@ export async function PATCH(request: Request) {
       data: {
         subtotalAmount: newSubtotal,
         totalAmount: newTotal,
-        editHistoryJson: nextHistoryJson,
       },
     });
   });
 
   const refreshed = await prisma.order.findUniqueOrThrow({
     where: { id: order.id },
-    include: { items: { include: { product: true } } },
+    include: { pickupBranch: true, items: { include: { product: true } } },
   });
 
   return NextResponse.json({ order: serializeCustomerOrder(refreshed) });

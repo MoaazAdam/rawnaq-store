@@ -157,25 +157,44 @@ export function AdminLoginForm({
 
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 shadow-sm space-y-5">
           {demoMode && step === "credentials" && (
-            <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2">
+            <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2.5">
               <div className="font-bold text-[var(--fg)]">
-                {isAdminRtl ? "وضع العرض التجريبي (Demo Showcase)" : "Demo Showcase Mode"}
+                {isAdminRtl ? "وضع العرض التجريبي — اختر صلاحية الدخول:" : "Demo Showcase — Choose a Role Preset:"}
               </div>
-              <p className="text-[var(--fg-muted)] leading-relaxed">
-                {isAdminRtl
-                  ? "يمكنك تجربة لوحة التحكم ونظام التحقق الثنائي (2FA) مباشرة باستخدام الحساب التجريبي:"
-                  : "Test the full Admin Dashboard and 2FA flow directly using the demo account:"}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(demoEmail);
-                  setPassword("DemoAdmin@2026!");
-                }}
-                className="w-full rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
-              >
-                {isAdminRtl ? "ملء بيانات الدخول التجريبية تلقائياً" : "Auto-Fill Demo Credentials"}
-              </button>
+              <div className="grid grid-cols-1 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(demoEmail);
+                    setPassword("DemoAdmin@2026!");
+                  }}
+                  className="w-full rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
+                >
+                  {isAdminRtl ? "مدير عام (Super Admin)" : "Super Admin (Full Access)"}
+                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("orders-admin@rawnaq-store.com");
+                      setPassword("DemoAdmin@2026!");
+                    }}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
+                  >
+                    {isAdminRtl ? "مسؤول طلبات ومرتجعات" : "Order Manager"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("inventory-admin@rawnaq-store.com");
+                      setPassword("DemoAdmin@2026!");
+                    }}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
+                  >
+                    {isAdminRtl ? "مسؤول مخزون ومنتجات" : "Inventory Manager"}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
