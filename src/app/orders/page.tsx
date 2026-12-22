@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { localizePath } from '@/lib/seo';
 import { useSearchParams } from "next/navigation";
 import {
   PackageSearch,
@@ -382,7 +383,7 @@ function MyOrdersContent() {
                 <p className="font-bold text-[var(--fg)]">
                   {isRtl ? "لا توجد طلبات حتى الآن" : "No orders yet"}
                 </p>
-                <Link href="/" className="inline-flex rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-fg)]">
+                <Link href={localizePath('/#catalog', locale)} className="inline-flex rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-fg)]">
                   {t.browseProducts}
                 </Link>
               </div>

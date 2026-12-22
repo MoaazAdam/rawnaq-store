@@ -1,5 +1,6 @@
 "use client";
 
+import { localizePath } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -84,6 +85,7 @@ export default function CheckoutPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [placed, setPlaced] = useState(false);
 
   useEffect(() => {
     fetch("/api/branches")
@@ -213,6 +215,7 @@ export default function CheckoutPage() {
         return;
       }
 
+      setPlaced(true);
       clearCart();
       if (data.redirectUrl) {
         router.push(data.redirectUrl);
@@ -260,13 +263,13 @@ export default function CheckoutPage() {
           </Link>
         </div>
 
-        {items.length === 0 ? (
+        {items.length === 0 && !placed ? (
           <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] py-16 px-6 text-center space-y-4">
             <ShoppingBag className="w-12 h-12 mx-auto text-[var(--fg-muted)]" />
             <h2 className="text-xl font-bold text-[var(--fg)]">{t.emptyCartTitle}</h2>
             <p className="text-sm text-[var(--fg-muted)]">{t.emptyCartDesc}</p>
             <Link
-              href="/"
+              href={localizePath("/#catalog", locale)}
               className="inline-flex rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-fg)]"
             >
               {t.browseProducts}
@@ -275,6 +278,46 @@ export default function CheckoutPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Form */}
+            {authLoading ? (
+              <div className="lg:col-span-7 flex justify-center py-16">
+                <Loader2 className="w-6 h-6 animate-spin text-[var(--accent)]" />
+              </div>
+            ) : !customer ? (
+              <div className="lg:col-span-7">
+                <div className="rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-5 space-y-3">
+                  <div className="text-sm font-bold text-[var(--fg)]">
+                    {isRtl
+                      ? "سجّل الدخول بحساب جوجل أولاً"
+                      : "Sign in with Google First"}
+                  </div>
+                  <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                    {isRtl
+                      ? "سيتم ربط طلبك بحسابك مباشرة لتتمكن من متابعته وتعديله في أي وقت."
+                      : "Your order will be linked directly to your account so you can track or manage it anytime."}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={async () => {
+                      setSigningIn(true);
+                      try {
+                        await signInWithGoogle("/checkout");
+                      } finally {
+                        setSigningIn(false);
+                      }
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition shadow-sm"
+                  >
+                    <GoogleLogo className="w-4 h-4" />
+                    <span>
+                      {signingIn
+                        ? isRtl ? "جاري تسجيل الدخول..." : "Signing in..."
+                        : isRtl ? "المتابعة بحساب Google" : "Continue with Google"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
               {errorMsg && (
                 <div className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-200">
@@ -569,43 +612,9 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {!authLoading && !customer ? (
-                <div className="rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-5 space-y-3">
-                  <div className="text-sm font-bold text-[var(--fg)]">
-                    {isRtl
-                      ? "سجّل الدخول بحساب جوجل لإتمام الطلب"
-                      : "Sign in with Google to Complete Your Order"}
-                  </div>
-                  <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-                    {isRtl
-                      ? "سيتم ربط طلبك بحسابك مباشرة لتتمكن من متابعته وتعديله في أي وقت."
-                      : "Your order will be linked directly to your account so you can track or manage it anytime."}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={signingIn}
-                    onClick={async () => {
-                      setSigningIn(true);
-                      try {
-                        await signInWithGoogle("/checkout");
-                      } finally {
-                        setSigningIn(false);
-                      }
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition shadow-sm"
-                  >
-                    <GoogleLogo className="w-4 h-4" />
-                    <span>
-                      {signingIn
-                        ? isRtl ? "جاري تسجيل الدخول..." : "Signing in..."
-                        : isRtl ? "المتابعة بحساب Google" : "Continue with Google"}
-                    </span>
-                  </button>
-                </div>
-              ) : (
                 <button
                   type="submit"
-                  disabled={submitting || authLoading}
+                  disabled={submitting || placed}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60 transition shadow-md"
                 >
                   {submitting ? (
@@ -629,8 +638,8 @@ export default function CheckoutPage() {
                     </>
                   )}
                 </button>
-              )}
             </form>
+            )}
 
             {/* Summary & Coupon */}
             <aside className="lg:col-span-5">

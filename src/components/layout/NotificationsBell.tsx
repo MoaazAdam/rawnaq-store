@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, X } from "lucide-react";
@@ -26,6 +28,7 @@ export function NotificationsBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [bannerItem, setBannerItem] = useState<NotificationDTO | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const pathname = usePathname() || "";
 
   const loadNotifications = useCallback(async () => {
     if (!customer) {
@@ -185,7 +188,7 @@ export function NotificationsBell() {
       )}
 
       {/* Unread highlight toast banner on site open */}
-      {bannerItem && !open && (
+      {bannerItem && !open && !pathname.includes("/checkout") && createPortal(
         <div
           className={`fixed bottom-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] p-4 shadow-2xl ${
             isRtl ? "right-4" : "left-4"
@@ -228,7 +231,8 @@ export function NotificationsBell() {
               {isRtl ? "تجاهل" : "Dismiss"}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

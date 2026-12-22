@@ -60,13 +60,13 @@ export function CartDrawer() {
               </div>
               <p className="text-base font-semibold text-[var(--fg)]">{t.emptyCartTitle}</p>
               <p className="text-sm text-[var(--fg-muted)] max-w-xs">{t.emptyCartDesc}</p>
-              <button
-                type="button"
+              <Link
+                href={localizePath("/#catalog", locale)}
                 onClick={() => setDrawerOpen(false)}
                 className="mt-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:opacity-90 transition"
               >
                 {t.browseProducts}
-              </button>
+              </Link>
             </div>
           ) : (
             items.map((item) => {
