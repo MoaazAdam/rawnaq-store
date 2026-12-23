@@ -21,11 +21,9 @@ export function ProductCard({ product, priority = false }: { product: ProductDTO
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
-  const [imageFit, setImageFit] = useState<{ src: string; cover: boolean } | null>(null);
   const images = product.images;
   const current = hover && index === 0 && images.length > 1 ? 1 : index;
   const src = failed || !images[current]?.url ? "/images/placeholder-product.svg" : optimizeImageUrl(images[current].url, 700);
-  const cover = imageFit?.src === src && imageFit.cover;
   const href = localizePath(`/products/${product.slug}`, locale);
   const pricedSizes = product.sizes.map(size => ({ size, price: getProductUnitPrice(product, size) }));
   const lowest = pricedSizes.reduce<{ size: string; price: number } | null>((best, item) => !best || item.price < best.price ? item : best, null);
@@ -43,12 +41,7 @@ export function ProductCard({ product, priority = false }: { product: ProductDTO
         onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setFailed(false); }}>
         <Link href={href} className="block h-full w-full">
           <img src={src} alt={localized.title} width={600} height={750} loading={priority ? "eager" : "lazy"}
-            onLoad={event => {
-              const { naturalWidth, naturalHeight } = event.currentTarget;
-              const ratio = naturalWidth / naturalHeight;
-              setImageFit({ src, cover: naturalHeight > 0 && Math.abs(ratio / (4 / 5) - 1) <= 0.05 });
-            }}
-            onError={() => setFailed(true)} className={`h-full w-full ${cover ? "object-cover transition-transform duration-[220ms] group-hover:scale-[1.02]" : "object-contain"}`} />
+            onError={() => setFailed(true)} className="h-full w-full object-cover transition-transform duration-[220ms] group-hover:scale-[1.02]" />
         </Link>
         <button type="button" aria-pressed={wished} aria-label={wished ? (isRtl ? "إزالة من المفضلة" : "Remove from wishlist") : (isRtl ? "إضافة للمفضلة" : "Add to wishlist")}
           onClick={() => void wishlist.toggle(product.id)}
