@@ -11,19 +11,25 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 
 ## 📸 Screenshots
 
-The screenshots below show the previous storefront design. The current design uses a warm ivory palette, a three image editorial Hero on desktop, and a landscape fashion image on mobile. The screenshot files are in `docs/screenshots/`.
+The storefront uses a warm ivory palette, a three image editorial Hero on desktop, and a landscape fashion image on mobile.
 
 ### Desktop View
 
-| Storefront & Catalog | Product Details | Admin Dashboard (`/admin`) |
+| Storefront | Catalog | Product Details |
 | :---: | :---: | :---: |
-| ![Storefront Desktop](docs/screenshots/storefront-desktop.png) | ![Product Details Desktop](docs/screenshots/product-desktop.png) | ![Admin Dashboard Desktop](docs/screenshots/admin-desktop.png) |
+| ![Storefront Desktop](docs/screenshots/storefront-desktop.png) | ![Catalog Desktop](docs/screenshots/catalog-desktop.png) | ![Product Details Desktop](docs/screenshots/product-detail-desktop.png) |
+
+### Admin View
+
+| Login | Overview | Products |
+| :---: | :---: | :---: |
+| ![Admin Login](docs/screenshots/admin-login.png) | ![Admin Overview](docs/screenshots/admin-overview.png) | ![Admin Products](docs/screenshots/admin-products.png) |
 
 ### Mobile View
 
-| Storefront (Hero & Categories) | Product Details |
-| :---: | :---: |
-| <img src="docs/screenshots/storefront-mobile.png" alt="Storefront Mobile" width="300" /> | <img src="docs/screenshots/product-mobile.png" alt="Product Mobile" width="300" /> |
+| Storefront | Catalog | Product Details |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/storefront-mobile.png" alt="Storefront Mobile" width="220" /> | <img src="docs/screenshots/catalog-mobile.png" alt="Catalog Mobile" width="220" /> | <img src="docs/screenshots/product-detail-mobile.png" alt="Product Details Mobile" width="220" /> |
 
 ---
 
