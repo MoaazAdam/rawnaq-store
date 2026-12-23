@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -49,19 +49,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
   );
   const [quantity, setQuantity] = useState<number>(1);
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [sticky, setSticky] = useState(false);
-  const purchaseRef = useRef<HTMLDivElement>(null);
   const c = storefrontCopy(locale);
-  useEffect(() => {
-    const update = () => {
-      const rect = purchaseRef.current?.getBoundingClientRect();
-      setSticky(Boolean(rect && rect.bottom < 60 && window.innerWidth < 1024));
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => { window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
-  }, []);
 
   const selectedColorObj =
     product.colors.find((c) => c.name === selectedColorName) || product.colors[0];
@@ -123,7 +111,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
   };
 
   return (
-    <div className="page-wrap space-y-10 py-8 pb-24 lg:pb-8">
+    <div className="page-wrap space-y-10 py-8">
       <Breadcrumbs label={isRtl ? "مسار التنقل" : "Breadcrumb"} items={[
         { label: isRtl ? "الرئيسية" : "Home", href: localizePath("/", locale) },
         { label: departmentLabel, href: localizePath(`/collections/${departmentSlug}`, locale) },
@@ -389,7 +377,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
           )}
 
           {/* Quantity + Add to Cart + Wishlist */}
-          <div ref={purchaseRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             <div className="inline-flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 sm:w-36">
               <button
                 type="button"
@@ -478,10 +466,6 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
           </div>
         </div>
       </article>
-      {sticky && <div className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[var(--border)] bg-white p-3 lg:hidden">
-        <span className="font-semibold tabular-nums">{activePrice.toLocaleString(locale === "ar" ? "ar-EG" : "en-US")} {getCurrencyLabel(locale, storeConfig.currencyLabel)}</span>
-        <button type="button" className="ui-button ui-primary" disabled={!canPurchase} onClick={handleAddToCart}><ShoppingBag size={17} />{canPurchase ? t.addToCart : t.outOfStock}</button>
-      </div>}
 
       {/* Structured Specifications & Product Q&A */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-[var(--border)] pt-8">
