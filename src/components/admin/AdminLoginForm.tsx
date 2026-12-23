@@ -21,13 +21,9 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 interface AdminLoginFormProps {
   demoMode?: boolean;
-  demoEmail?: string;
 }
 
-export function AdminLoginForm({
-  demoMode = false,
-  demoEmail = "demo-admin@rawnaq-store.com",
-}: AdminLoginFormProps) {
+export function AdminLoginForm({ demoMode = false }: AdminLoginFormProps) {
   const router = useRouter();
   const { adminLocale, isAdminRtl, setAdminLocale } = useAdminLocale();
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
@@ -156,48 +152,6 @@ export function AdminLoginForm({
         </div>
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 shadow-sm space-y-5">
-          {demoMode && step === "credentials" && (
-            <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2.5">
-              <div className="font-bold text-[var(--fg)]">
-                {isAdminRtl ? "وضع العرض التجريبي — اختر صلاحية الدخول:" : "Demo Showcase — Choose a Role Preset:"}
-              </div>
-              <div className="grid grid-cols-1 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail(demoEmail);
-                    setPassword("DemoAdmin@2026!");
-                  }}
-                  className="w-full rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
-                >
-                  {isAdminRtl ? "مدير عام (Super Admin)" : "Super Admin (Full Access)"}
-                </button>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("orders-admin@rawnaq-store.com");
-                      setPassword("DemoAdmin@2026!");
-                    }}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
-                  >
-                    {isAdminRtl ? "مسؤول طلبات ومرتجعات" : "Order Manager"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("inventory-admin@rawnaq-store.com");
-                      setPassword("DemoAdmin@2026!");
-                    }}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
-                  >
-                    {isAdminRtl ? "مسؤول مخزون ومنتجات" : "Inventory Manager"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           {demoMode && step === "otp" && demoOtp && (
             <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -248,7 +202,7 @@ export function AdminLoginForm({
                     dir="ltr"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="demo-admin@rawnaq-store.com"
+                    placeholder="name@example.com"
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pr-10 pl-3.5 py-2.5 text-sm text-left text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                   />
                 </div>

@@ -11,8 +11,7 @@ export default async function AdminLoginPage() {
     redirect("/admin");
   }
 
-  const { demoMode, allowedAdminEmails } = getServerSecurityConfig();
-  const demoEmail = allowedAdminEmails[0] || "demo-admin@rawnaq-store.com";
+  const { demoMode } = getServerSecurityConfig();
 
-  return <AdminLoginForm demoMode={demoMode} demoEmail={demoEmail} />;
+  return <AdminLoginForm demoMode={demoMode} />;
 }
