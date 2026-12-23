@@ -82,7 +82,7 @@ export default function SandboxPaymentPage({
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
       <main className="flex-1 mx-auto w-full max-w-xl px-4 py-12 space-y-6">
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-center gap-3 text-sm text-amber-800 dark:text-amber-200">
+        <div className="rounded-xl border border-[var(--warning)] bg-[var(--accent-soft)] p-4 flex items-center gap-3 text-sm text-[var(--warning)]">
           <ShieldCheck className="w-5 h-5 shrink-0" />
           <span className="font-semibold">
             {isRtl
@@ -91,7 +91,7 @@ export default function SandboxPaymentPage({
           </span>
         </div>
 
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6 shadow-sm">
+        <div className="ui-panel p-5 sm:p-8 space-y-6">
           <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)]">
@@ -105,7 +105,7 @@ export default function SandboxPaymentPage({
                       ? "الدفع بالبطاقة عبر Paymob (تجريبي)"
                       : "Paymob Card Checkout (Sandbox)"}
                 </h1>
-                <p className="text-xs text-[var(--fg-muted)]" dir="ltr">
+                <p className="mt-1 text-sm text-[var(--fg-muted)]" dir="ltr">
                   {decodedRef}
                 </p>
               </div>
@@ -161,7 +161,7 @@ export default function SandboxPaymentPage({
               type="button"
               disabled={submitting}
               onClick={() => void completeSandbox("PAID")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50"
+              className="ui-button ui-primary disabled:opacity-50"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{isRtl ? "محاكاة دفع ناجح" : "Simulate Success"}</span>

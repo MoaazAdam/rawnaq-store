@@ -30,7 +30,7 @@ export default async function OrderInvoicePage({
         <PrintInvoiceButton />
       </div>
 
-      <article className="rounded-3xl border border-[var(--border)] bg-white text-zinc-900 p-8 space-y-6 shadow-sm">
+      <article className="rounded-xl border border-[var(--border)] bg-white text-zinc-900 p-5 sm:p-8 space-y-6">
         <div className="flex items-start justify-between border-b border-zinc-200 pb-5">
           <div>
             <h1 className="text-2xl font-extrabold">{cfg.storeName}</h1>

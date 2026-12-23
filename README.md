@@ -11,6 +11,8 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
 
 ## 📸 Screenshots
 
+The screenshots below show the previous storefront design. The current design uses a warm ivory palette, a three image editorial Hero on desktop, and a landscape fashion image on mobile. The screenshot files are in `docs/screenshots/`.
+
 ### Desktop View
 
 | Storefront & Catalog | Product Details | Admin Dashboard (`/admin`) |
@@ -49,6 +51,10 @@ A modern, full-stack **Arabic & English (`RTL / LTR`)** e-commerce platform buil
   - Supports **Cloudinary** (cloud CDN with signed REST uploads & automatic cleanup on product delete) and **Local Storage** out of the box.
 
 ### 🆕 Latest Additions
+
+- **Storefront redesign:** Responsive navigation, an editorial homepage, updated catalog and product layouts, and clearer cart and checkout screens in Arabic and English.
+- **Admin design:** Updated navigation, tables, forms, and layouts for smaller screens.
+- **Hero images:** Separate desktop and mobile fashion images alongside bedding and footwear images in `public/images/hero/`.
 - **Customer:** wishlist, saved addresses and profile, returns, coupons at checkout, notifications, and About, Contact and policy pages.
 - **Admin:** analytics charts, coupons, branches, customers, messages, returns, team roles, audit log, bulk product actions, and printable invoices.
 - **Payments:** adapter layer with a sandbox provider and a Paymob adapter with a webhook endpoint.

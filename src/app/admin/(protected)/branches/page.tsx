@@ -1,7 +1,9 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+
 import { useEffect, useState } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
@@ -127,10 +129,7 @@ export default function AdminBranchesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-            <MapPin className="w-6 h-6 text-[var(--accent)]" />
-            <span>{isAdminRtl ? "إدارة الفروع" : "Branches"}</span>
-          </h1>
+          <AdminPageHeading title={isAdminRtl ? "إدارة الفروع" : "Branches"} />
           <p className="text-xs text-[var(--fg-muted)] mt-1">
             {isAdminRtl
               ? "يجب الإبقاء على فرع واحد نشط على الأقل لاستلام الطلبات."
@@ -153,10 +152,10 @@ export default function AdminBranchesPage() {
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4"
         >
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="branches-field-1" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "اسم الفرع *" : "Branch Name *"}
             </label>
-            <input
+            <input id="branches-field-1"
               required
               placeholder={isAdminRtl ? "مثال: فرع المعادي" : "e.g. Maadi Branch"}
               value={form.name}
@@ -166,10 +165,10 @@ export default function AdminBranchesPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="branches-field-2" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "المدينة / المنطقة *" : "City / Area *"}
             </label>
-            <input
+            <input id="branches-field-2"
               required
               placeholder={isAdminRtl ? "مثال: القاهرة" : "e.g. Cairo"}
               value={form.city}
@@ -179,10 +178,10 @@ export default function AdminBranchesPage() {
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="branches-field-3" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "العنوان التفصيلي *" : "Full Address *"}
             </label>
-            <input
+            <input id="branches-field-3"
               required
               placeholder={
                 isAdminRtl
@@ -196,10 +195,10 @@ export default function AdminBranchesPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="branches-field-4" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "رقم هاتف الحجز *" : "Booking Phone *"}
             </label>
-            <input
+            <input id="branches-field-4"
               required
               dir="ltr"
               placeholder="01000000003"
@@ -210,10 +209,10 @@ export default function AdminBranchesPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="branches-field-5" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "مواعيد العمل *" : "Working Hours *"}
             </label>
-            <input
+            <input id="branches-field-5"
               required
               placeholder={
                 isAdminRtl

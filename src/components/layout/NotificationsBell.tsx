@@ -77,6 +77,13 @@ export function NotificationsBell() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!customer) return null;
 
   async function markAllRead() {
@@ -119,7 +126,8 @@ export function NotificationsBell() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={isRtl ? "الإشعارات" : "Notifications"}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] transition"
+        aria-expanded={open}
+        className="ui-icon relative"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
@@ -131,9 +139,7 @@ export function NotificationsBell() {
 
       {open && (
         <div
-          className={`fixed sm:absolute top-16 sm:top-11 z-50 w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-xl overflow-hidden ${
-            isRtl ? "right-4 sm:right-auto sm:left-0" : "left-4 sm:left-auto sm:right-0"
-          }`}
+          className="absolute end-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-48px)] overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-xl"
         >
           <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
             <span className="text-sm font-bold text-[var(--fg)]">
@@ -190,6 +196,8 @@ export function NotificationsBell() {
       {/* Unread highlight toast banner on site open */}
       {bannerItem && !open && !pathname.includes("/checkout") && createPortal(
         <div
+          role="status"
+          aria-live="polite"
           className={`fixed bottom-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] p-4 shadow-2xl ${
             isRtl ? "right-4" : "left-4"
           }`}

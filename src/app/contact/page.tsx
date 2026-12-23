@@ -35,9 +35,9 @@ export default async function ContactPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-extrabold text-[var(--fg)]">
+      <main className="page-wrap flex-1 section-space space-y-10">
+        <div className="max-w-[70ch] space-y-3">
+          <h1 className="editorial-title text-[var(--fg)]">
             {isAr ? "تواصل معنا" : "Contact Us"}
           </h1>
           <p className="text-sm sm:text-base text-[var(--fg-muted)]">
@@ -47,15 +47,15 @@ export default async function ContactPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-5">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-16 items-start">
+          <div className="ui-panel p-5 sm:p-8 space-y-5">
             <h2 className="text-xl font-bold text-[var(--fg)]">
               {isAr ? "أرسل لنا رسالة" : "Send us a Message"}
             </h2>
             <ContactForm />
           </div>
 
-          <div className="lg:col-span-5 space-y-4">
+          <div className="space-y-4">
             <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3">
               <h2 className="text-lg font-bold text-[var(--fg)]">
                 {isAr ? "تواصل سريع" : "Quick Actions"}
@@ -76,7 +76,7 @@ export default async function ContactPage() {
             {branches.map((branch) => (
               <div
                 key={branch.id}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-2.5"
+                className="border-t border-[var(--border)] py-5 space-y-2.5"
               >
                 <h3 className="text-base font-bold text-[var(--fg)]">
                   {isAr ? branch.nameAr : branch.nameEn}

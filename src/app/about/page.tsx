@@ -58,12 +58,12 @@ export default async function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-        <section className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-8 sm:p-12 space-y-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+      <main className="page-wrap flex-1 section-space space-y-12 lg:space-y-20">
+        <section className="max-w-[72ch] space-y-5">
+          <p className="text-sm font-semibold text-[var(--accent)]">
             {isAr ? "رَونق — Rawnaq" : "Rawnaq — رَونق"}
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--fg)]">
+          <h1 className="editorial-title text-[var(--fg)]">
             {isAr ? "من نحن" : "About Us"}
           </h1>
           <p className="max-w-3xl text-base leading-relaxed text-[var(--fg-muted)]">
@@ -73,13 +73,13 @@ export default async function AboutPage() {
           </p>
         </section>
 
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <section className="grid grid-cols-1 gap-6 border-y border-[var(--border)] py-8 md:grid-cols-3">
           {pillars.map((p) => {
             const Icon = p.icon;
             return (
               <div
                 key={p.title}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3"
+                className="space-y-3"
               >
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]">
                   <Icon className="w-5 h-5" />
@@ -115,7 +115,7 @@ export default async function AboutPage() {
             {branches.map((branch) => (
               <article
                 key={branch.id}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3"
+                className="border-t border-[var(--border)] py-5 space-y-3"
               >
                 <h3 className="text-lg font-bold text-[var(--fg)]">
                   {isAr ? branch.nameAr : branch.nameEn}

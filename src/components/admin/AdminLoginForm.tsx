@@ -128,7 +128,7 @@ export function AdminLoginForm({
   const secs = resendCooldown % 60;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] px-4 py-12">
+    <div dir={isAdminRtl ? "rtl" : "ltr"} lang={adminLocale} className="admin-content min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-end">
           <button
@@ -155,7 +155,7 @@ export function AdminLoginForm({
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 shadow-sm space-y-5">
           {demoMode && step === "credentials" && (
             <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs space-y-2.5">
               <div className="font-bold text-[var(--fg)]">

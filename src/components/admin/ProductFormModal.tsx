@@ -1,5 +1,7 @@
 "use client";
 
+import { OverlayDialog } from "@/components/ui/OverlayDialog";
+
 import { useState } from "react";
 import {
   X,
@@ -300,37 +302,23 @@ export function ProductFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
-          <h2 className="text-lg font-extrabold text-[var(--fg)]">
-            {isEdit
-              ? isAdminRtl ? "تعديل بيانات المنتج" : "Edit Product"
-              : isAdminRtl ? "إضافة منتج جديد" : "Add New Product"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <OverlayDialog open onClose={onClose} className="zoom-dialog" title={isEdit ? (isAdminRtl ? "تعديل بيانات المنتج" : "Edit Product") : (isAdminRtl ? "إضافة منتج جديد" : "Add New Product")} closeLabel={isAdminRtl ? "إغلاق" : "Close"}>
+      <div className="p-4 sm:p-6 space-y-5">
         {error && (
           <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-200">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Info */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "البيانات الأساسية" : "Basic details"}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-1" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "اسم المنتج (بالإنجليزية)" : "Product Name"}
               </label>
-              <input
+              <input id="product-editor-field-1"
                 type="text"
                 required
                 dir="ltr"
@@ -353,10 +341,10 @@ export function ProductFormModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-2" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "القسم" : "Department"}
               </label>
-              <select
+              <select id="product-editor-field-2"
                 value={department}
                 onChange={(e) => setDepartment(e.target.value as DepartmentKey)}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--fg)]"
@@ -370,10 +358,10 @@ export function ProductFormModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-3" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "نوع المنتج (بالإنجليزية)" : "Category Type"}
               </label>
-              <input
+              <input id="product-editor-field-3"
                 type="text"
                 required
                 dir="ltr"
@@ -397,10 +385,10 @@ export function ProductFormModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-4" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "الحد الأقصى للكمية في الطلب الواحد" : "Max Order Quantity"}
               </label>
-              <input
+              <input id="product-editor-field-4"
                 type="number"
                 required
                 min={1}
@@ -428,10 +416,10 @@ export function ProductFormModal({
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-5" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "وصف المنتج (بالإنجليزية)" : "Product Description"}
               </label>
-              <textarea
+              <textarea id="product-editor-field-5"
                 rows={3}
                 required
                 dir="ltr"
@@ -444,12 +432,13 @@ export function ProductFormModal({
           </div>
 
           {/* Dynamic Sizing System */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "المقاسات" : "Sizes"}</h3>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label className="text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-6" className="text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "نظام المقاسات" : "Sizing System"}
               </label>
-              <select
+              <select id="product-editor-field-6"
                 value={sizingType}
                 onChange={(e) => {
                   const nextType = e.target.value as SizingTypeKey;
@@ -557,9 +546,10 @@ export function ProductFormModal({
           </div>
 
           {/* Price Section */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "الأسعار" : "Pricing"}</h3>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-bold text-[var(--fg)]">
+              <label htmlFor="product-editor-field-7" className="block text-xs font-bold text-[var(--fg)]">
                 {isAdminRtl ? "السعر (ج.م)" : "Price (EGP)"}
               </label>
               {sizes.length > 0 && (
@@ -582,7 +572,7 @@ export function ProductFormModal({
                     <label className="block text-[11px] font-bold text-[var(--fg-muted)]">
                       {isAdminRtl ? `سعر مقاس ${s} (ج.م)` : `Price for ${s} (EGP)`}
                     </label>
-                    <input
+                    <input id="product-editor-field-7"
                       type="number"
                       required
                       min={1}
@@ -622,6 +612,7 @@ export function ProductFormModal({
           </div>
 
           {/* Multi-Image & Colors Upload */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "الصور" : "Images"}</h3>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-[var(--fg)]">
@@ -735,6 +726,7 @@ export function ProductFormModal({
           </div>
 
           {/* Standalone Colors Builder */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "الألوان" : "Colors"}</h3>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div>
               <label className="block text-xs font-bold text-[var(--fg)]">
@@ -809,6 +801,7 @@ export function ProductFormModal({
           </div>
 
           {/* Per-Variant Inventory Matrix */}
+          <h3 className="border-b border-[var(--border)] pb-2 text-base font-semibold">{isAdminRtl ? "مخزون الخيارات" : "Inventory by variant"}</h3>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-[var(--fg)]">
@@ -882,7 +875,7 @@ export function ProductFormModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] pt-4">
+          <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-[var(--border)] bg-white py-4">
             <button
               type="button"
               onClick={onClose}
@@ -905,6 +898,6 @@ export function ProductFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

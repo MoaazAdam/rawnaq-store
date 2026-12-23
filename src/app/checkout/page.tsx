@@ -50,7 +50,7 @@ interface SavedAddressOption {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, clearCart, storeConfig } = useCart();
+  const { items, subtotal, clearCart, storeConfig, setDrawerOpen } = useCart();
   const { customer, authLoading, signInWithGoogle } = useCustomerAuth();
   const { locale, isRtl, t } = useLocale();
   const { showToast } = useToast();
@@ -242,7 +242,7 @@ export default function CheckoutPage() {
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
 
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
+      <main className="page-wrap flex-1 py-10">
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fg)]">
@@ -255,11 +255,12 @@ export default function CheckoutPage() {
             </p>
           </div>
           <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
+            href="#cart"
+            onClick={(e) => { e.preventDefault(); setDrawerOpen(true); }}
+            className="ui-button ui-secondary"
           >
             <BackArrow className="w-4 h-4" />
-            <span>{isRtl ? "العودة للمتجر" : "Back to Store"}</span>
+            <span>{isRtl ? "العودة للسلة" : "Back to cart"}</span>
           </Link>
         </div>
 
@@ -318,7 +319,12 @@ export default function CheckoutPage() {
                 </div>
               </div>
             ) : (
-            <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
+            <form id="checkout-form" onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
+              <nav aria-label={isRtl ? "أقسام الطلب" : "Checkout sections"} className="flex flex-wrap gap-2">
+                <a href="#fulfillment" className="ui-button ui-secondary">{isRtl ? "الاستلام" : "Fulfillment"}</a>
+                <a href="#details" className="ui-button ui-secondary">{isRtl ? "البيانات" : "Details"}</a>
+                <a href="#payment" className="ui-button ui-secondary">{isRtl ? "الدفع" : "Payment"}</a>
+              </nav>
               {errorMsg && (
                 <div className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-200">
                   <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -327,7 +333,7 @@ export default function CheckoutPage() {
               )}
 
               {/* Step 1: Fulfillment */}
-              <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <div id="fulfillment" className="scroll-mt-24 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "١. اختر طريقة الاستلام" : "1. Choose Fulfillment Method"}
                 </h2>
@@ -411,7 +417,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Step 2: Customer Details */}
-              <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <div id="details" className="scroll-mt-24 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "٢. بيانات العميل" : "2. Customer Details"}
                 </h2>
@@ -438,10 +444,10 @@ export default function CheckoutPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[var(--fg)]">
+                    <label htmlFor="checkout-customerName" className="block text-xs font-semibold text-[var(--fg)]">
                       {isRtl ? "الاسم" : "Full Name"} <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <input id="checkout-customerName"
                       type="text"
                       required
                       minLength={3}
@@ -452,10 +458,10 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[var(--fg)]">
+                    <label htmlFor="checkout-customerPhone" className="block text-xs font-semibold text-[var(--fg)]">
                       {isRtl ? "رقم الموبايل" : "Mobile Number"} <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <input id="checkout-customerPhone"
                       type="tel"
                       required
                       dir="ltr"
@@ -470,11 +476,11 @@ export default function CheckoutPage() {
                 {orderType === "DELIVERY" && (
                   <div className="space-y-4 pt-2 border-t border-[var(--border)]">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[var(--fg)]">
+                      <label htmlFor="checkout-deliveryArea" className="block text-xs font-semibold text-[var(--fg)]">
                         {isRtl ? "المنطقة الجغرافية للتوصيل" : "Delivery Area"}{" "}
                         <span className="text-rose-500">*</span>
                       </label>
-                      <select
+                      <select id="checkout-deliveryArea"
                         required
                         value={deliveryArea}
                         onChange={(e) => setDeliveryArea(e.target.value)}
@@ -489,11 +495,11 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[var(--fg)]">
+                      <label htmlFor="checkout-deliveryAddress" className="block text-xs font-semibold text-[var(--fg)]">
                         {isRtl ? "العنوان التفصيلي" : "Detailed Address"}{" "}
                         <span className="text-rose-500">*</span>
                       </label>
-                      <input
+                      <input id="checkout-deliveryAddress"
                         type="text"
                         required
                         minLength={8}
@@ -525,10 +531,10 @@ export default function CheckoutPage() {
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[var(--fg)]">
+                  <label htmlFor="checkout-notes" className="block text-xs font-semibold text-[var(--fg)]">
                     {isRtl ? "ملاحظات إضافية (اختياري)" : "Additional Notes (Optional)"}
                   </label>
-                  <textarea
+                  <textarea id="checkout-notes"
                     rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -543,7 +549,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Step 3: Payment Method */}
-              <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <div id="payment" className="scroll-mt-24 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "٣. طريقة الدفع" : "3. Payment Method"}
                 </h2>
@@ -615,7 +621,7 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || placed}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60 transition shadow-md"
+                  className="hidden lg:flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-60 transition shadow-md"
                 >
                   {submitting ? (
                     <>
@@ -643,7 +649,7 @@ export default function CheckoutPage() {
 
             {/* Summary & Coupon */}
             <aside className="lg:col-span-5">
-              <div className="sticky top-24 rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+              <div className="lg:sticky lg:top-24 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
                 <h2 className="text-base font-bold text-[var(--fg)]">
                   {isRtl ? "ملخص الطلب" : "Order Summary"} ({items.length})
                 </h2>
@@ -761,6 +767,9 @@ export default function CheckoutPage() {
                     <span>{formatCurrency(grandTotal, locale, storeConfig.currencyLabel)}</span>
                   </div>
                 </div>
+                {customer && <button type="submit" form="checkout-form" disabled={submitting || placed} className="ui-button ui-primary w-full lg:hidden disabled:opacity-60">
+                  {submitting ? (isRtl ? "جاري الطلب" : "Placing order") : (isRtl ? "متابعة الطلب" : "Continue order")} · {formatCurrency(grandTotal, locale, storeConfig.currencyLabel)}
+                </button>}
               </div>
             </aside>
           </div>

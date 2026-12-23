@@ -1,7 +1,8 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+
 import { useEffect, useState } from "react";
-import { RotateCcw } from "lucide-react";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 
 interface ReturnRow {
@@ -47,10 +48,7 @@ export default function AdminReturnsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-        <RotateCcw className="w-6 h-6 text-[var(--accent)]" />
-        <span>{isAdminRtl ? "المرتجعات والاستبدال" : "Returns & Exchanges"}</span>
-      </h1>
+      <AdminPageHeading title={isAdminRtl ? "المرتجعات والاستبدال" : "Returns & Exchanges"} />
 
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--fg-muted)]">

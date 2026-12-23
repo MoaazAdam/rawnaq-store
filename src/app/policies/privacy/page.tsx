@@ -1,3 +1,4 @@
+import { PolicyArticle } from "@/components/store/PolicyArticle";
 import type { Metadata } from "next";
 import { getPublicStoreConfig } from "@/lib/config";
 import { getServerLocale } from "@/lib/i18n-server";
@@ -24,11 +25,9 @@ export default async function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <h1 className="text-3xl font-extrabold text-[var(--fg)]">
-          {isAr ? "سياسة الخصوصية" : "Privacy Policy"}
-        </h1>
-        <article className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-[var(--fg-muted)]">
+      <main className="page-wrap section-space flex-1">
+        <PolicyArticle locale={locale} path="privacy" title={isAr ? "سياسة الخصوصية" : "Privacy Policy"}>
+        <div className="space-y-4">
           <p>
             {isAr
               ? "نحترم خصوصية عملائنا ونلتزم بحماية بياناتهم الشخصية. نستخدم المعلومات التي تقدمها (مثل الاسم، رقم الهاتف، العنوان، والبريد الإلكتروني) فقط لتنفيذ طلباتك والتواصل معك بشأن حالة الطلب."
@@ -39,7 +38,8 @@ export default async function PrivacyPolicyPage() {
               ? "لا نقوم ببيع أو مشاركة بياناتك مع أي أطراف خارجية غير ضرورية لتنفيذ الطلب. كما نستخدم جلسات آمنة ومشفرة لحماية حسابك."
               : "We never sell your personal information to third parties. Sessions and authentication tokens are signed and protected with strict cookie flags."}
           </p>
-        </article>
+        </div>
+        </PolicyArticle>
       </main>
       <StoreFooter />
     </div>

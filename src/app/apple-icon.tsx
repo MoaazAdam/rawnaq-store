@@ -14,14 +14,14 @@ export default function AppleIcon() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#181613",
-          color: "#faf8f5",
+          background: "#211e1a",
+          color: "#faf8f4",
           borderRadius: "36px",
-          border: "8px solid #9b7338",
+          border: "8px solid #765334",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ fontSize: "88px", fontWeight: 800, color: "#9b7338", lineHeight: 1 }}>
+        <div style={{ fontSize: "88px", fontWeight: 800, color: "#765334", lineHeight: 1 }}>
           R
         </div>
       </div>

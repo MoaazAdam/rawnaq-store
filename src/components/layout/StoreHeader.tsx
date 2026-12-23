@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, PackageSearch, Menu, X, Store, Globe, LogOut, Heart } from "lucide-react";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ShoppingBag, PackageSearch, Menu, Globe, LogOut, Heart, Search, ChevronDown, UserRound } from "lucide-react";
 import { useCart, useCustomerAuth, useLocale } from "@/components/providers/AppProviders";
 import { useWishlist } from "@/components/providers/WishlistProvider";
 import { DEPARTMENTS } from "@/lib/constants";
@@ -10,211 +11,85 @@ import { DEPARTMENT_TRANSLATIONS } from "@/lib/i18n";
 import { getDepartmentSlug, localizePath } from "@/lib/seo";
 import { GoogleLogo } from "./GoogleLogo";
 import { NotificationsBell } from "./NotificationsBell";
+import { StoreSearch } from "./StoreSearch";
+import { OverlayDialog } from "@/components/ui/OverlayDialog";
+import { storefrontCopy } from "@/components/store/storefront-copy";
 
 export function StoreHeader() {
   const { totalCount, setDrawerOpen } = useCart();
-  const { count: wishlistCount } = useWishlist();
+  const { count } = useWishlist();
   const { customer, signInWithGoogle, signOutCustomer } = useCustomerAuth();
   const { locale, isRtl, setLocale, t } = useLocale();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const c = storefrontCopy(locale);
+  const [panel, setPanel] = useState<"departments" | "search" | "account" | "menu" | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const pathname = usePathname();
+  useEffect(() => { setPanel(null); }, [pathname]);
+  useEffect(() => {
+    if (!panel) return;
+    const outside = (e: PointerEvent) => { if (!headerRef.current?.contains(e.target as Node)) setPanel(null); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setPanel(null); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [panel]);
+  const toggle = (value: typeof panel) => setPanel(p => p === value ? null : value);
+  const departmentLinks = <>
+    <Link href={`${localizePath("/", locale)}#catalog`} onClick={() => setPanel(null)} className="menu-link">{t.allProducts}</Link>
+    {DEPARTMENTS.map(d => <Link key={d.key} href={localizePath(`/collections/${getDepartmentSlug(d.key)}`, locale)} onClick={() => setPanel(null)} className="menu-link">{DEPARTMENT_TRANSLATIONS[d.key]?.[locale]?.label || d.label}</Link>)}
+  </>;
+  const accountLinks = <>
+    <Link href={localizePath("/orders", locale)} onClick={() => setPanel(null)} className="menu-link"><PackageSearch size={18} />{isRtl ? "طلباتي" : "My Orders"}</Link>
+    <Link href={localizePath("/wishlist", locale)} onClick={() => setPanel(null)} className="menu-link"><Heart size={18} />{isRtl ? "المفضلة" : "Wishlist"} {count > 0 && <bdi>({count})</bdi>}</Link>
+    <button type="button" className="menu-link" onClick={() => { setPanel(null); if (customer) void signOutCustomer(); else void signInWithGoogle(); }}>
+      {customer ? <LogOut size={18} /> : <GoogleLogo className="h-4 w-4" />}
+      {customer ? (isRtl ? "تسجيل الخروج" : "Sign out") : (isRtl ? "تسجيل الدخول بجوجل" : "Sign in with Google")}
+    </button>
+  </>;
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-4">
-          {/* Brand */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden rounded-lg p-2 border border-[var(--border)] text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-              aria-label={isRtl ? "فتح القائمة" : "Toggle menu"}
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-
-            <Link href={localizePath("/", locale)} className="flex items-center gap-2.5 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm">
-                <Store className="w-5 h-5" />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-base sm:text-lg font-bold tracking-tight text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors">
-                  {t.brandShort}
-                </span>
-                <span className="block text-[11px] text-[var(--fg-muted)]">
-                  {t.brandTagline}
-                </span>
-              </div>
-            </Link>
+    <header ref={headerRef} className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
+      <div className="page-wrap flex h-[60px] items-center justify-between gap-2 lg:h-[72px] lg:gap-6">
+        <button type="button" className="ui-icon lg:hidden" onClick={() => setPanel("menu")} aria-label={c.menu} aria-expanded={panel === "menu"}><Menu size={21} /></button>
+        <Link href={localizePath("/", locale)} onClick={() => setPanel(null)} className="display-font text-2xl font-semibold tracking-tight text-[var(--fg)] sm:text-3xl">{t.brandShort}</Link>
+        <nav aria-label={c.navigation} className="hidden flex-1 items-center justify-center gap-2 lg:flex">
+          <div className="relative">
+            <button type="button" className="ui-button hover:bg-[var(--bg-subtle)]" aria-expanded={panel === "departments"} onClick={() => toggle("departments")}>{c.departments}<ChevronDown size={16} /></button>
+            {panel === "departments" && <div className="header-popover grid min-w-64">{departmentLinks}</div>}
           </div>
-
-          {/* Desktop Navigation */}
-          <nav
-            aria-label={isRtl ? "التنقل الرئيسي" : "Main navigation"}
-            className="hidden lg:flex items-center gap-1"
-          >
-            <Link
-              href={`${localizePath("/", locale)}#catalog`}
-              className="px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-            >
-              {t.allProducts}
-            </Link>
-            {DEPARTMENTS.map((dept) => (
-              <Link
-                key={dept.key}
-                href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-              >
-                {DEPARTMENT_TRANSLATIONS[dept.key]?.[locale]?.label || dept.label}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 sm:px-3 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-            >
-              <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>{locale === "ar" ? "EN" : "عربي"}</span>
-            </button>
-
-            {customer ? (
-              <div className="hidden sm:inline-flex items-center gap-1.5">
-                <Link
-                  href={localizePath("/orders", locale)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-                >
-                  <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
-                  <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void signOutCustomer()}
-                  title={locale === "ar" ? `تسجيل الخروج (${customer.email})` : `Sign out (${customer.email})`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 py-2 text-xs font-semibold text-[var(--fg-muted)] hover:text-rose-500 hover:bg-[var(--bg-subtle)] transition"
-                >
-                  <span className="max-w-20 truncate">{customer.name.split(" ")[0]}</span>
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div className="hidden sm:inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-                >
-                  <GoogleLogo className="w-3.5 h-3.5" />
-                  <span>{locale === "ar" ? "دخول جوجل" : "Sign in"}</span>
-                </button>
-                <Link
-                  href={localizePath("/orders", locale)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
-                >
-                  <PackageSearch className="w-4 h-4 text-[var(--accent)]" />
-                  <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
-                </Link>
-              </div>
-            )}
-
-            <Link
-              href={localizePath("/wishlist", locale)}
-              aria-label={isRtl ? "المفضلة" : "Wishlist"}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-rose-400 hover:text-rose-500 transition"
-            >
-              <Heart className="w-4 h-4" />
-              {wishlistCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
-                  {wishlistCount > 9 ? "9+" : wishlistCount}
-                </span>
-              )}
-            </Link>
-
-            <NotificationsBell />
-
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label={t.shoppingCart}
-              className="relative flex items-center gap-2 rounded-xl bg-[var(--fg)] text-[var(--bg)] px-3.5 py-2 text-sm font-semibold hover:opacity-90 transition shadow-sm"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span className="hidden sm:inline">{t.cart}</span>
-              {totalCount > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-fg)]">
-                  {totalCount}
-                </span>
-              )}
-            </button>
+          <Link href={`${localizePath("/", locale)}#catalog`} onClick={() => setPanel(null)} className="ui-button hover:bg-[var(--bg-subtle)]">{t.allProducts}</Link>
+        </nav>
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          <div className="relative">
+            <button type="button" className="ui-icon lg:hidden" aria-label={c.search} onClick={() => setPanel("menu")}><Search size={20} /></button>
+            <button type="button" className="ui-icon hidden lg:inline-flex" aria-label={c.search} aria-expanded={panel === "search"} onClick={() => toggle("search")}><Search size={20} /></button>
+            {panel === "search" && <div className="header-popover search-popover"><StoreSearch onSubmit={() => setPanel(null)} /></div>}
+          </div>
+          <button type="button" className="ui-button hidden px-2 xl:inline-flex" onClick={() => setLocale(isRtl ? "en" : "ar")} aria-label={isRtl ? "Switch to English" : "التبديل إلى العربية"}><Globe size={16} />{isRtl ? "EN" : "عربي"}</button>
+          <div className="relative hidden lg:block">
+            <button type="button" className="ui-icon" onClick={() => toggle("account")} aria-label={c.account} aria-expanded={panel === "account"}><UserRound size={20} /></button>
+            {panel === "account" && <div className="header-popover min-w-56">
+              {customer && <p className="px-3 py-2 text-sm text-[var(--fg-muted)]">{customer.name}</p>}
+              <div className="grid">{accountLinks}</div>
+              <button type="button" className="menu-link xl:hidden" onClick={() => { setLocale(isRtl ? "en" : "ar"); setPanel(null); }}><Globe size={18} />{isRtl ? "English" : "العربية"}</button>
+            </div>}
+          </div>
+          <div className="hidden lg:block">
+            <Link href={localizePath("/wishlist", locale)} aria-label={isRtl ? "المفضلة" : "Wishlist"} className="ui-icon relative"><Heart size={20} />{count > 0 && <span className="header-count">{count}</span>}</Link>
+          </div>
+          <div className="hidden lg:block" onClick={() => setPanel(null)}><NotificationsBell /></div>
+          <button type="button" onClick={() => { setPanel(null); setDrawerOpen(true); }} aria-label={t.shoppingCart} className="ui-icon relative"><ShoppingBag size={21} />{totalCount > 0 && <span className="header-count">{totalCount}</span>}</button>
+        </div>
+      </div>
+      <OverlayDialog open={panel === "menu"} onClose={() => setPanel(null)} side="start" title={c.menu} closeLabel={c.close}>
+        <div className="space-y-4 p-4">
+          <StoreSearch onSubmit={() => setPanel(null)} />
+          <nav className="grid">{departmentLinks}</nav>
+          <div className="grid border-t border-[var(--border)] pt-3">{accountLinks}
+            <button type="button" className="menu-link" onClick={() => setLocale(isRtl ? "en" : "ar")}><Globe size={18} />{isRtl ? "English" : "العربية"}</button>
+            {panel === "menu" && <NotificationsBell />}
           </div>
         </div>
-
-        {/* Mobile Nav Drawer */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label={isRtl ? "قائمة الهاتف" : "Mobile navigation"}
-            className="lg:hidden border-t border-[var(--border)] py-3 space-y-1"
-          >
-            <Link
-              href={`${localizePath("/", locale)}#catalog`}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-            >
-              {t.allDepartments}
-            </Link>
-            {DEPARTMENTS.map((dept) => (
-              <Link
-                key={dept.key}
-                href={localizePath(`/collections/${getDepartmentSlug(dept.key)}`, locale)}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-              >
-                {DEPARTMENT_TRANSLATIONS[dept.key]?.[locale]?.label || dept.label}
-              </Link>
-            ))}
-            <Link
-              href={localizePath("/orders", locale)}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--accent)] hover:bg-[var(--bg-subtle)]"
-            >
-              <PackageSearch className="w-4 h-4" />
-              <span>{locale === "ar" ? "طلباتي" : "My Orders"}</span>
-            </Link>
-            {customer ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  void signOutCustomer();
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-500 hover:bg-[var(--bg-subtle)]"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>
-                  {locale === "ar" ? `تسجيل الخروج (${customer.name})` : `Sign out (${customer.name})`}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  void signInWithGoogle();
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
-              >
-                <GoogleLogo className="w-4 h-4" />
-                <span>{locale === "ar" ? "تسجيل الدخول بحساب جوجل" : "Sign in with Google"}</span>
-              </button>
-            )}
-          </nav>
-        )}
-      </div>
+      </OverlayDialog>
     </header>
   );
 }

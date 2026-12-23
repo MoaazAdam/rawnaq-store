@@ -1,4 +1,4 @@
-import { History } from "lucide-react";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
 import { prisma } from "@/lib/db";
 import { requireAdminPageSession } from "@/lib/security/auth";
 import { getServerAdminLocale } from "@/lib/i18n-server";
@@ -17,13 +17,10 @@ export default async function AdminAuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-        <History className="w-6 h-6 text-[var(--accent)]" />
-        <span>{isAr ? "سجل النشاط الإداري" : "Audit Log"}</span>
-      </h1>
+      <AdminPageHeading title={isAr ? "سجل النشاط الإداري" : "Audit Log"} />
 
       <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-        <table className="w-full text-xs">
+        <table className="admin-responsive w-full text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--fg-muted)]">
             <tr>
               <th className="p-3 text-start">{isAr ? "الوقت" : "Time"}</th>
@@ -42,15 +39,15 @@ export default async function AdminAuditLogPage() {
             ) : (
               logs.map((l) => (
                 <tr key={l.id}>
-                  <td className="p-3 whitespace-nowrap text-[var(--fg-muted)]" dir="ltr">
+                  <td data-label={isAr ? "الوقت" : "Time"} className="p-3 whitespace-nowrap text-[var(--fg-muted)]" dir="ltr">
                     {l.createdAt.toISOString().slice(0, 16).replace("T", " ")}
                   </td>
-                  <td className="p-3">
+                  <td data-label={isAr ? "المسؤول" : "Admin"} className="p-3">
                     <div className="font-semibold text-[var(--fg)]" dir="ltr">{l.adminEmail}</div>
                     <div className="text-[10px] text-[var(--accent)] font-bold">{l.adminRole}</div>
                   </td>
-                  <td className="p-3 font-mono font-bold">{l.action}</td>
-                  <td className="p-3 text-[var(--fg-muted)]">{l.summary}</td>
+                  <td data-label={isAr ? "الإجراء" : "Action"} className="p-3 font-mono font-bold">{l.action}</td>
+                  <td data-label={isAr ? "التفاصيل" : "Summary"} className="p-3 text-[var(--fg-muted)]">{l.summary}</td>
                 </tr>
               ))
             )}

@@ -5,6 +5,12 @@ import { getServerAdminLocale, getServerLocale } from "@/lib/i18n-server";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/seo";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { Inter, Playfair_Display, Cairo, Amiri } from "next/font/google";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", display: "swap" });
+const cairo = Cairo({ subsets: ["arabic"], variable: "--font-cairo", display: "swap", preload: false });
+const amiri = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-amiri", display: "swap", preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getServerLocale();
@@ -96,15 +102,7 @@ export default async function RootLayout({
   const adminLocale = await getServerAdminLocale();
 
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-scroll-behavior="smooth" className={`${inter.variable} ${playfair.variable} ${cairo.variable} ${amiri.variable}`}>
       <body className="min-h-screen antialiased flex flex-col bg-[var(--bg)] text-[var(--fg)]">
         <AppProviders
           storeConfig={storeConfig}

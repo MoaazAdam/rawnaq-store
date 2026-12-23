@@ -50,7 +50,7 @@ export function ContactForm() {
 
   if (sent) {
     return (
-      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center space-y-3">
+      <div role="status" className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center space-y-3">
         <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
         <h3 className="text-lg font-bold text-[var(--fg)]">
           {isRtl ? "تم استلام رسالتك بنجاح!" : "Message received!"}
@@ -74,16 +74,16 @@ export function ContactForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
           {error}
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
+          <label htmlFor="contact-field-1" className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
             {isRtl ? "الاسم الكامل *" : "Name *"}
           </label>
-          <input
+          <input id="contact-field-1"
             type="text"
             required
             value={name}
@@ -93,10 +93,10 @@ export function ContactForm() {
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
+          <label htmlFor="contact-field-2" className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
             {isRtl ? "رقم الموبايل *" : "Mobile Number *"}
           </label>
-          <input
+          <input id="contact-field-2"
             type="tel"
             required
             dir="ltr"
@@ -110,10 +110,10 @@ export function ContactForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
+          <label htmlFor="contact-field-3" className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
             {isRtl ? "البريد الإلكتروني (اختياري)" : "Email (optional)"}
           </label>
-          <input
+          <input id="contact-field-3"
             type="email"
             dir="ltr"
             value={email}
@@ -123,10 +123,10 @@ export function ContactForm() {
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
+          <label htmlFor="contact-field-4" className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
             {isRtl ? "الموضوع *" : "Subject *"}
           </label>
-          <input
+          <input id="contact-field-4"
             type="text"
             required
             value={subject}
@@ -138,10 +138,10 @@ export function ContactForm() {
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
+        <label htmlFor="contact-field-5" className="block text-xs font-semibold text-[var(--fg)] mb-1.5">
           {isRtl ? "الرسالة *" : "Message *"}
         </label>
-        <textarea
+        <textarea id="contact-field-5"
           required
           rows={5}
           value={message}

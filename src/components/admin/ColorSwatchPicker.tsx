@@ -54,12 +54,15 @@ export function ColorSwatchPicker({
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative shrink-0">
+    <div ref={containerRef} className="relative shrink-0" onKeyDown={event => {
+      if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); containerRef.current?.querySelector("button")?.focus(); }
+    }}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={isRtl ? "اختيار درجة اللون" : "Pick color swatch"}
         aria-label={isRtl ? "اختيار درجة اللون" : "Pick color swatch"}
+        aria-expanded={open}
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)] transition"
       >
         {value ? (
@@ -96,6 +99,7 @@ export function ColorSwatchPicker({
                 key={hex}
                 type="button"
                 aria-label={hex}
+                aria-pressed={value.toLowerCase() === hex.toLowerCase()}
                 onClick={() => {
                   onChange(hex);
                   setOpen(false);

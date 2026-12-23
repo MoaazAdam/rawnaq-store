@@ -1,7 +1,9 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+
 import { useEffect, useState } from "react";
-import { Tag, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
@@ -114,10 +116,7 @@ export default function AdminCouponsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-          <Tag className="w-6 h-6 text-[var(--accent)]" />
-          <span>{isAdminRtl ? "الكوبونات والعروض" : "Coupons & Discounts"}</span>
-        </h1>
+        <AdminPageHeading title={isAdminRtl ? "الكوبونات والعروض" : "Coupons & Discounts"} />
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
@@ -134,10 +133,10 @@ export default function AdminCouponsPage() {
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-1" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "كود الكوبون *" : "Coupon Code *"}
             </label>
-            <input
+            <input id="coupons-field-1"
               required
               dir="ltr"
               placeholder="EID20"
@@ -148,10 +147,10 @@ export default function AdminCouponsPage() {
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-2" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "عنوان / وصف العرض *" : "Offer Title / Description *"}
             </label>
-            <input
+            <input id="coupons-field-2"
               required
               placeholder={
                 isAdminRtl
@@ -165,10 +164,10 @@ export default function AdminCouponsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-3" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "نوع الخصم *" : "Discount Type *"}
             </label>
-            <select
+            <select id="coupons-field-3"
               value={form.type}
               onChange={(e) => setForm({ ...form, type: e.target.value })}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
@@ -179,12 +178,12 @@ export default function AdminCouponsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-4" className="block text-xs font-bold text-[var(--fg)]">
               {form.type === "PERCENTAGE"
                 ? isAdminRtl ? "قيمة الخصم (%) *" : "Discount Percentage (%) *"
                 : isAdminRtl ? "قيمة الخصم (ج.م) *" : "Discount Amount (EGP) *"}
             </label>
-            <input
+            <input id="coupons-field-4"
               type="number"
               min={1}
               max={form.type === "PERCENTAGE" ? 100 : 100000}
@@ -197,10 +196,10 @@ export default function AdminCouponsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-5" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "الحد الأدنى للطلب (ج.م)" : "Minimum Order Amount (EGP)"}
             </label>
-            <input
+            <input id="coupons-field-5"
               type="number"
               min={0}
               value={form.minOrderAmount}
@@ -211,10 +210,10 @@ export default function AdminCouponsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="coupons-field-6" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "الحد الأقصى لعدد الاستخدامات (اختياري)" : "Usage Limit (optional)"}
             </label>
-            <input
+            <input id="coupons-field-6"
               type="number"
               min={1}
               value={form.usageLimit}

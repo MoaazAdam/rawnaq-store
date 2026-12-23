@@ -5,6 +5,7 @@ import { requireAdminPageSession } from "@/lib/security/auth";
 import { getServerAdminLocale } from "@/lib/i18n-server";
 import { formatCurrency } from "@/lib/i18n";
 import { AdminAnalyticsCharts } from "@/components/admin/AdminAnalyticsCharts";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
 
 export const dynamic = "force-dynamic";
 
@@ -83,17 +84,11 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fg)]">
-          {isAr ? "نظرة عامة والإحصائيات" : "Overview & Analytics"}
-        </h1>
-        <p className="text-sm text-[var(--fg-muted)] mt-1">
-          {isAr ? `مرحباً، ${session.name}` : `Welcome back, ${session.name}`}
-        </p>
-      </div>
+      <AdminPageHeading title={isAr ? "نظرة عامة والإحصائيات" : "Overview & Analytics"}
+        description={isAr ? `مرحباً، ${session.name}` : `Welcome back, ${session.name}`} />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-2 gap-4 ${showRevenue ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         {showRevenue && (
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-2">
             <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
@@ -127,18 +122,21 @@ export default async function AdminOverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-2">
+        <div className="ui-panel p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
-            <span>{isAr ? "مرتجعات / رسائل جديدة" : "Pending RMA / Inbox"}</span>
+            <span>{isAr ? "مرتجعات قيد المراجعة" : "Pending returns"}</span>
             <RotateCcw className="w-4 h-4 text-[var(--accent)]" />
           </div>
-          <div className="text-2xl font-extrabold text-[var(--fg)]">
-            {pendingReturns} /{" "}
-            <span className="inline-flex items-center gap-1 text-base text-[var(--accent)]">
-              <MessageSquare className="w-3.5 h-3.5" />
-              {newMessages}
-            </span>
+          {session.role === "INVENTORY_MANAGER"
+            ? <span className="text-2xl font-semibold">{pendingReturns}</span>
+            : <Link href="/admin/returns" className="text-2xl font-semibold text-[var(--fg)] hover:text-[var(--accent)]">{pendingReturns}</Link>}
+        </div>
+        <div className="ui-panel p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
+            <span>{isAr ? "رسائل جديدة" : "New messages"}</span>
+            <MessageSquare className="w-4 h-4 text-[var(--accent)]" />
           </div>
+          <div className="text-2xl font-semibold text-[var(--fg)]">{newMessages}</div>
         </div>
       </div>
 

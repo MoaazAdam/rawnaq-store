@@ -1,7 +1,9 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+
 import { useEffect, useState } from "react";
-import { ShieldCheck, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
@@ -73,10 +75,7 @@ export default function AdminTeamPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-          <ShieldCheck className="w-6 h-6 text-[var(--accent)]" />
-          <span>{isAdminRtl ? "الفريق والصلاحيات" : "Team & Roles"}</span>
-        </h1>
+        <AdminPageHeading title={isAdminRtl ? "الفريق والصلاحيات" : "Team & Roles"} />
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
@@ -93,10 +92,10 @@ export default function AdminTeamPage() {
           className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4"
         >
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="team-field-1" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "اسم الموظف *" : "Full Name *"}
             </label>
-            <input
+            <input id="team-field-1"
               required
               placeholder={isAdminRtl ? "مثال: أحمد علي" : "e.g. Ahmed Ali"}
               value={form.name}
@@ -106,10 +105,10 @@ export default function AdminTeamPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="team-field-2" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "البريد الإلكتروني *" : "Email Address *"}
             </label>
-            <input
+            <input id="team-field-2"
               required
               type="email"
               dir="ltr"
@@ -121,10 +120,10 @@ export default function AdminTeamPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="team-field-3" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "كلمة المرور (8 أحرف على الأقل) *" : "Password (min 8 chars) *"}
             </label>
-            <input
+            <input id="team-field-3"
               required
               type="password"
               minLength={8}
@@ -137,10 +136,10 @@ export default function AdminTeamPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--fg)]">
+            <label htmlFor="team-field-4" className="block text-xs font-bold text-[var(--fg)]">
               {isAdminRtl ? "الصلاحية *" : "Role *"}
             </label>
-            <select
+            <select id="team-field-4"
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value })}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"

@@ -148,11 +148,11 @@ export default async function ProductPage({
         <ProductDetailClient product={product} />
 
         {related.length > 0 && (
-          <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 border-t border-[var(--border)]">
-            <h2 className="text-xl font-extrabold text-[var(--fg)] mb-6">
+          <section className="page-wrap section-space border-t border-[var(--border)]">
+            <h2 className="text-3xl text-[var(--fg)] mb-6">
               {locale === "ar" ? "منتجات مشابهة قد تعجبك" : "Related Products You May Like"}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="product-grid">
               {related.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}

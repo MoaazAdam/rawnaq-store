@@ -1,17 +1,16 @@
 "use client";
 
+import { ConfirmModal } from "./ConfirmModal";
+import { AdminPageHeading } from "./AdminPageHeading";
+
 import { useMemo, useState } from "react";
 import {
   Search,
   Phone,
   MapPin,
   MessageCircle,
-  Store,
-  Truck,
   Trash2,
   Ban,
-  AlertTriangle,
-  Loader2,
   History,
   Ruler,
   Palette,
@@ -176,32 +175,11 @@ export function OrdersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
-            mode === "CANCELLED"
-              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-              : "bg-[var(--accent-soft)] text-[var(--accent)]"
-          }`}
-        >
-          {mode === "PICKUP" ? (
-            <Store className="w-5 h-5" />
-          ) : mode === "DELIVERY" ? (
-            <Truck className="w-5 h-5" />
-          ) : (
-            <Ban className="w-5 h-5" />
-          )}
-        </div>
-        <div>
-          <h1 className="text-2xl font-extrabold text-[var(--fg)]">
-            {mode === "PICKUP"
+      <AdminPageHeading title={mode === "PICKUP"
               ? isAdminRtl ? "متابعة الحجوزات في المحل" : "In-Store Pickup Reservations"
               : mode === "DELIVERY"
               ? isAdminRtl ? "متابعة طلبات التوصيل" : "Delivery Orders"
-              : isAdminRtl ? "الطلبات الملغية" : "Cancelled Orders"}
-          </h1>
-          <p className="text-sm text-[var(--fg-muted)]">
-            {mode === "PICKUP"
+              : isAdminRtl ? "الطلبات الملغية" : "Cancelled Orders"} description={mode === "PICKUP"
               ? isAdminRtl
                 ? "إدارة طلبات الاستلام من الفرع وتجهيز القطع للعملاء."
                 : "Manage in-store pickup orders and prepare items for customers."
@@ -211,10 +189,7 @@ export function OrdersManager({
                 : "Manage confirmed delivery orders within allowed delivery zones."
               : isAdminRtl
                 ? "سجل الطلبات الملغية (لا يمكن التراجع عن الإلغاء، ويمكن حذفها نهائياً فقط)."
-                : "Cancelled orders log (cannot be restored, permanent delete only)."}
-          </p>
-        </div>
-      </div>
+                : "Cancelled orders log (cannot be restored, permanent delete only)."} />
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 justify-between">
@@ -560,107 +535,16 @@ export function OrdersManager({
         </div>
       )}
 
-      {/* Cancel Order Confirmation Modal */}
-      {confirmCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">
-                {isAdminRtl ? "تأكيد إلغاء الطلب" : "Confirm Order Cancellation"}
-              </h3>
-            </div>
-            <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              {isAdminRtl ? (
-                <>
-                  هل أنت متأكد من إلغاء الطلب{" "}
-                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                    {confirmCancel.referenceCode}
-                  </strong>
-                  ؟ سيتم نقله إلى قسم <strong>الطلبات الملغية</strong> ولا يمكن التراجع عن ذلك.
-                </>
-              ) : (
-                <>
-                  Are you sure you want to cancel order{" "}
-                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                    {confirmCancel.referenceCode}
-                  </strong>
-                  ? It will be moved to <strong>Cancelled Orders</strong> and cannot be restored.
-                </>
-              )}
-            </p>
-            <div className="flex justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCancel(null)}
-                className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
-              >
-                {isAdminRtl ? "تراجع" : "Back"}
-              </button>
-              <button
-                type="button"
-                disabled={busyId === confirmCancel.id}
-                onClick={handleCancelOrder}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                {busyId === confirmCancel.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isAdminRtl ? "تأكيد الإلغاء" : "Confirm Cancel"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Hard Delete Cancelled Order Confirmation Modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">
-                {isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm Permanent Delete"}
-              </h3>
-            </div>
-            <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              {isAdminRtl ? (
-                <>
-                  هل أنت متأكد من حذف الطلب الملغي{" "}
-                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                    {confirmDelete.referenceCode}
-                  </strong>{" "}
-                  نهائياً من قاعدة البيانات؟
-                </>
-              ) : (
-                <>
-                  Are you sure you want to permanently delete cancelled order{" "}
-                  <strong className="font-mono text-[var(--fg)]" dir="ltr">
-                    {confirmDelete.referenceCode}
-                  </strong>{" "}
-                  from the database?
-                </>
-              )}
-            </p>
-            <div className="flex justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
-              >
-                {isAdminRtl ? "إلغاء" : "Cancel"}
-              </button>
-              <button
-                type="button"
-                disabled={busyId === confirmDelete.id}
-                onClick={handleDeleteOrder}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                {busyId === confirmDelete.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isAdminRtl ? "حذف نهائي" : "Delete Forever"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal open={Boolean(confirmCancel)}
+        title={isAdminRtl ? "تأكيد إلغاء الطلب" : "Confirm order cancellation"}
+        description={isAdminRtl ? `سيتم نقل الطلب ${confirmCancel?.referenceCode} إلى الطلبات الملغية ولا يمكن التراجع عن ذلك.` : `Order ${confirmCancel?.referenceCode} will move to Cancelled Orders. This cannot be undone.`}
+        cancelLabel={isAdminRtl ? "تراجع" : "Back"} confirmLabel={isAdminRtl ? "تأكيد الإلغاء" : "Confirm cancellation"}
+        loading={Boolean(confirmCancel && busyId === confirmCancel.id)} onCancel={() => setConfirmCancel(null)} onConfirm={() => void handleCancelOrder()} />
+      <ConfirmModal open={Boolean(confirmDelete)}
+        title={isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm permanent delete"}
+        description={isAdminRtl ? `حذف الطلب الملغي ${confirmDelete?.referenceCode} نهائياً؟` : `Permanently delete cancelled order ${confirmDelete?.referenceCode}?`}
+        cancelLabel={isAdminRtl ? "إلغاء" : "Cancel"} confirmLabel={isAdminRtl ? "حذف نهائي" : "Delete permanently"}
+        loading={Boolean(confirmDelete && busyId === confirmDelete.id)} onCancel={() => setConfirmDelete(null)} onConfirm={() => void handleDeleteOrder()} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+
 import { useEffect, useState } from "react";
-import { MessageSquare, Phone, Mail } from "lucide-react";
+import { Phone, Mail } from "lucide-react";
 import { useAdminLocale, useToast } from "@/components/providers/AppProviders";
 
 interface ContactMsg {
@@ -47,10 +49,7 @@ export default function AdminMessagesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-        <MessageSquare className="w-6 h-6 text-[var(--accent)]" />
-        <span>{isAdminRtl ? "رسائل التواصل" : "Contact Inbox"}</span>
-      </h1>
+      <AdminPageHeading title={isAdminRtl ? "رسائل التواصل" : "Contact Inbox"} />
 
       <div className="space-y-3">
         {messages.map((m) => (

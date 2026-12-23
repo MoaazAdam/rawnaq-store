@@ -33,7 +33,7 @@ export default function WishlistPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <main className="page-wrap flex-1 py-12 space-y-8">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold text-[var(--fg)]">
@@ -47,7 +47,7 @@ export default function WishlistPage() {
             </p>
           </div>
           <Link
-            href={localizePath("/", locale)}
+            href={localizePath("/#catalog", locale)}
             className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition"
           >
             {isRtl ? "تصفح المنتجات" : "Browse Products"}
@@ -55,9 +55,9 @@ export default function WishlistPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="product-grid">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-80 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] animate-pulse" />
+              <div key={n} className="aspect-[4/5] rounded-[4px] bg-[var(--bg-subtle)] animate-pulse" />
             ))}
           </div>
         ) : wishedProducts.length === 0 ? (
@@ -72,14 +72,14 @@ export default function WishlistPage() {
                 : "Tap the heart icon on any product to save it here."}
             </p>
             <Link
-              href={localizePath("/", locale)}
+              href={localizePath("/#catalog", locale)}
               className="inline-flex rounded-xl bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-fg)]"
             >
               {isRtl ? "ابدأ التسوق" : "Start Shopping"}
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+          <div className="product-grid">
             {wishedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

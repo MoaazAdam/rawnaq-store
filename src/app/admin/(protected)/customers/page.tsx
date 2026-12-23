@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
 import { prisma } from "@/lib/db";
 import { requireAdminPageSession } from "@/lib/security/auth";
 import { getServerAdminLocale } from "@/lib/i18n-server";
@@ -21,13 +21,10 @@ export default async function AdminCustomersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--fg)]">
-        <Users className="w-6 h-6 text-[var(--accent)]" />
-        <span>{isAr ? "دليل العملاء (CRM)" : "Customers Directory"}</span>
-      </h1>
+      <AdminPageHeading title={isAr ? "دليل العملاء (CRM)" : "Customers Directory"} />
 
       <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-        <table className="w-full text-xs">
+        <table className="admin-responsive w-full text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--fg-muted)]">
             <tr>
               <th className="p-3.5 text-start">{isAr ? "العميل" : "Customer"}</th>
@@ -42,13 +39,13 @@ export default async function AdminCustomersPage() {
               const ltv = validOrders.reduce((s, o) => s + o.totalAmount, 0);
               return (
                 <tr key={c.id}>
-                  <td className="p-3.5">
+                  <td data-label={isAr ? "العميل" : "Customer"} className="p-3.5">
                     <div className="font-bold text-[var(--fg)]">{c.name}</div>
                     <div className="text-[var(--fg-muted)]" dir="ltr">{c.email}</div>
                   </td>
-                  <td className="p-3.5" dir="ltr">{c.defaultPhone || "—"}</td>
-                  <td className="p-3.5 text-center font-bold">{validOrders.length}</td>
-                  <td className="p-3.5 text-end font-bold text-[var(--accent)]">{formatCurrency(ltv, locale)}</td>
+                  <td data-label={isAr ? "الهاتف" : "Phone"} className="p-3.5" dir="ltr">{c.defaultPhone || "—"}</td>
+                  <td data-label={isAr ? "الطلبات" : "Orders"} className="p-3.5 text-center font-bold">{validOrders.length}</td>
+                  <td data-label={isAr ? "إجمالي الإنفاق (LTV)" : "Lifetime Spend"} className="p-3.5 text-end font-bold text-[var(--accent)]">{formatCurrency(ltv, locale)}</td>
                 </tr>
               );
             })}

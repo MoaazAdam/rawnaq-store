@@ -1,8 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { loadProductStatsMap, serializeProduct } from "@/lib/products";
 import { getPublicStoreConfig } from "@/lib/config";
@@ -21,6 +19,7 @@ import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { CatalogBrowser } from "@/components/store/CatalogBrowser";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +79,6 @@ export default async function DepartmentCollectionPage({
 
   const locale = await getServerLocale();
   const isRtl = locale === "ar";
-  const BackArrow = isRtl ? ArrowRight : ArrowLeft;
   const storeConfig = getPublicStoreConfig();
   const deptText = DEPARTMENT_TRANSLATIONS[deptKey][locale];
   const canonicalPath = `/collections/${getDepartmentSlug(deptKey)}`;
@@ -122,26 +120,13 @@ export default async function DepartmentCollectionPage({
 
       <main className="flex-1">
         <section className="border-b border-[var(--border)] bg-[var(--bg-elevated)]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-4">
-            <nav aria-label={isRtl ? "مسار التنقل" : "Breadcrumb"}>
-              <ol className="flex items-center gap-2 text-xs sm:text-sm text-[var(--fg-muted)]">
-                <li>
-                  <Link
-                    href={localizePath("/", locale)}
-                    className="inline-flex items-center gap-1 hover:text-[var(--fg)]"
-                  >
-                    <BackArrow className="w-4 h-4" />
-                    <span>{isRtl ? "الرئيسية" : "Home"}</span>
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="text-[var(--fg)] font-semibold">
-                  {deptText.label}
-                </li>
-              </ol>
-            </nav>
+          <div className="page-wrap py-10 space-y-4">
+            <Breadcrumbs label={isRtl ? "مسار التنقل" : "Breadcrumb"} items={[
+              { label: isRtl ? "الرئيسية" : "Home", href: localizePath("/", locale) },
+              { label: deptText.label },
+            ]} />
 
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-[var(--fg)]">
+            <h1 className="editorial-title text-[var(--fg)]">
               {deptText.label}
             </h1>
             <p className="text-sm sm:text-base text-[var(--fg-muted)] max-w-2xl leading-relaxed">

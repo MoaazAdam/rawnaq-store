@@ -1,3 +1,4 @@
+import { PolicyArticle } from "@/components/store/PolicyArticle";
 import type { Metadata } from "next";
 import { Truck, Store, Clock } from "lucide-react";
 import { getPublicStoreConfig } from "@/lib/config";
@@ -33,10 +34,8 @@ export default async function ShippingPolicyPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <h1 className="text-3xl font-extrabold text-[var(--fg)]">
-          {isAr ? "سياسة الشحن والتوصيل" : "Shipping & Delivery Policy"}
-        </h1>
+      <main className="page-wrap section-space flex-1">
+        <PolicyArticle locale={locale} path="shipping" title={isAr ? "سياسة الشحن والتوصيل" : "Shipping & Delivery Policy"}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-2">
             <Store className="w-5 h-5 text-[var(--accent)]" />
@@ -62,11 +61,11 @@ export default async function ShippingPolicyPage() {
               {isAr ? "مواعيد التجهيز" : "Preparation Time"}
             </h2>
             <p className="text-xs text-[var(--fg-muted)]">
-              {isAr ? cfg.hours : "Daily 10:00 AM – 11:00 PM"}
+              {cfg.hours}
             </p>
           </div>
         </div>
-        <article className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-[var(--fg-muted)]">
+        <div className="space-y-4">
           <p>
             {isAr
               ? `نوفر خدمة التوصيل السريع داخل المناطق التالية فقط حالياً: ${areas}، برسوم ثابتة قدرها ${cfg.deliveryFeeEgp} ${currency} للطلب الواحد.`
@@ -82,7 +81,8 @@ export default async function ShippingPolicyPage() {
               ? "يمكنك تعديل المقاس أو اللون أو إلغاء الطلب غير المدفوع من صفحة «طلباتي» قبل بدء خروجه للتوصيل."
               : "You can update sizes/colors or cancel unpaid orders directly from your Orders page before dispatch."}
           </p>
-        </article>
+        </div>
+        </PolicyArticle>
       </main>
       <StoreFooter />
     </div>

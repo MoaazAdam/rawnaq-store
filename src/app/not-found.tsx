@@ -12,8 +12,8 @@ export default async function NotFoundPage() {
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-20 text-center space-y-4">
-        <div className="text-6xl font-extrabold text-[var(--accent)]">404</div>
-        <h1 className="text-2xl font-bold text-[var(--fg)]">
+        <div className="display-font text-6xl text-[var(--accent)]">404</div>
+        <h1 className="text-3xl text-[var(--fg)]">
           {isRtl ? "الصفحة غير موجودة" : "Page Not Found"}
         </h1>
         <p className="text-sm text-[var(--fg-muted)] max-w-md">
@@ -23,7 +23,7 @@ export default async function NotFoundPage() {
         </p>
         <Link
           href={localizePath("/", locale)}
-          className="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 transition"
+          className="ui-button ui-primary"
         >
           {isRtl ? "العودة للصفحة الرئيسية" : "Back to Home"}
         </Link>

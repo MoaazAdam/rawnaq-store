@@ -1,5 +1,7 @@
 "use client";
 
+import { OverlayDialog } from "@/components/ui/OverlayDialog";
+
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { localizePath } from '@/lib/seo';
@@ -102,6 +104,7 @@ function MyOrdersContent() {
   // Return modal state
   const [returnModalOrder, setReturnModalOrder] = useState<CustomerOrderDTO | null>(null);
   const [returnType, setReturnType] = useState<"RETURN" | "EXCHANGE">("EXCHANGE");
+  const [returnItems, setReturnItems] = useState<string[]>([]);
   const [returnReason, setReturnReason] = useState("");
   const [returnReplacementSize, setReturnReplacementSize] = useState("");
   const [returnReplacementColor, setReturnReplacementColor] = useState("");
@@ -221,7 +224,7 @@ function MyOrdersContent() {
           orderId: returnModalOrder.id,
           type: returnType,
           reason: returnReason,
-          items: returnModalOrder.items.map((it) => ({
+          items: returnModalOrder.items.filter(it => returnItems.includes(it.id)).map((it) => ({
             orderItemId: it.id,
             productId: it.productId,
             title: it.productTitleSnapshot,
@@ -292,9 +295,9 @@ function MyOrdersContent() {
   }
 
   return (
-    <main className="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 space-y-6">
-      <div className="text-center space-y-2">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
+    <main className="page-wrap flex-1 py-10 space-y-6">
+      <div className="space-y-2">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
           <PackageSearch className="w-6 h-6" />
         </div>
         <h1 className="text-2xl font-extrabold text-[var(--fg)]">
@@ -345,7 +348,7 @@ function MyOrdersContent() {
       ) : (
         <>
           {/* 3 Clean Tabs */}
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5">
+          <div className="flex gap-2 overflow-x-auto border-b border-[var(--border)] pb-2">
             {(
               [
                 { key: "orders", label: isRtl ? `طلباتي (${orders.length})` : `Orders (${orders.length})`, icon: PackageSearch },
@@ -357,6 +360,7 @@ function MyOrdersContent() {
               return (
                 <button
                   key={tab.key}
+                  aria-pressed={activeTab === tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
@@ -532,6 +536,7 @@ function MyOrdersContent() {
                           <button
                             type="button"
                             onClick={() => {
+                              setReturnItems(order.items.map(item => item.id));
                               setReturnModalOrder(order);
                               setReturnType("EXCHANGE");
                               setReturnReason("");
@@ -686,20 +691,16 @@ function MyOrdersContent() {
 
       {/* Return / Exchange Request Modal */}
       {returnModalOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <form
-            onSubmit={submitReturnRequest}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-[var(--fg)]">
-                {isRtl ? "طلب إرجاع / استبدال" : "Request Return / Exchange"}
-              </h2>
-              <button type="button" onClick={() => setReturnModalOrder(null)}>
-                <X className="w-5 h-5 text-[var(--fg-muted)]" />
-              </button>
-            </div>
+        <OverlayDialog open onClose={() => setReturnModalOrder(null)} title={isRtl ? "طلب إرجاع / استبدال" : "Request Return / Exchange"} closeLabel={isRtl ? "إغلاق" : "Close"}>
+          <form onSubmit={submitReturnRequest} className="space-y-4 p-6">
             <p className="text-xs text-[var(--fg-muted)]" dir="ltr">{returnModalOrder.referenceCode}</p>
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold">{isRtl ? "القطع" : "Items"}</legend>
+              {returnModalOrder.items.map(item => <label key={item.id} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={returnItems.includes(item.id)} onChange={e => setReturnItems(prev => e.target.checked ? [...prev, item.id] : prev.filter(id => id !== item.id))} />
+                {item.productTitleSnapshot} · {item.quantity}
+              </label>)}
+            </fieldset>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -719,12 +720,14 @@ function MyOrdersContent() {
             {returnType === "EXCHANGE" && (
               <div className="grid grid-cols-2 gap-2">
                 <input
+                  aria-label={isRtl ? "المقاس البديل" : "New size"}
                   value={returnReplacementSize}
                   onChange={(e) => setReturnReplacementSize(e.target.value)}
                   placeholder={isRtl ? "المقاس البديل" : "New Size"}
                   className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
                 />
                 <input
+                  aria-label={isRtl ? "اللون البديل" : "New color"}
                   value={returnReplacementColor}
                   onChange={(e) => setReturnReplacementColor(e.target.value)}
                   placeholder={isRtl ? "اللون البديل" : "New Color"}
@@ -733,6 +736,7 @@ function MyOrdersContent() {
               </div>
             )}
             <textarea
+              aria-label={isRtl ? "سبب الطلب" : "Request reason"}
               required
               minLength={5}
               rows={3}
@@ -743,13 +747,13 @@ function MyOrdersContent() {
             />
             <button
               type="submit"
-              disabled={busyId === returnModalOrder.id}
+              disabled={busyId === returnModalOrder.id || returnItems.length === 0}
               className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-fg)]"
             >
               {isRtl ? "إرسال الطلب" : "Submit Request"}
             </button>
           </form>
-        </div>
+        </OverlayDialog>
       )}
     </main>
   );

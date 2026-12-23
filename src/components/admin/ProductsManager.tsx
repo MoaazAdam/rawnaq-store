@@ -7,14 +7,14 @@ import {
   Pencil,
   Trash2,
   Power,
-  AlertTriangle,
-  Loader2,
-} from "lucide-react";
+  } from "lucide-react";
 import type { ProductDTO } from "@/lib/products";
 import { CATEGORY_SUGGESTIONS, DEPARTMENTS } from "@/lib/constants";
 import { DEPARTMENT_TRANSLATIONS, getCurrencyLabel } from "@/lib/i18n";
 import { useAdminLocale, useCart, useToast } from "@/components/providers/AppProviders";
 import { ProductFormModal } from "./ProductFormModal";
+import { ConfirmModal } from "./ConfirmModal";
+import { AdminPageHeading } from "./AdminPageHeading";
 
 export function ProductsManager({ initialProducts }: { initialProducts: ProductDTO[] }) {
   const { storeConfig } = useCart();
@@ -114,14 +114,9 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[var(--fg)]">
-            {isAdminRtl ? "إدارة المنتجات" : "Product Management"}
-          </h1>
-          <p className="text-sm text-[var(--fg-muted)] mt-0.5">
-            {isAdminRtl
+          <AdminPageHeading title={isAdminRtl ? "إدارة المنتجات" : "Product Management"} description={isAdminRtl
               ? "إضافة أو تعديل الأصناف، تبديل التوافر بنقرة واحدة، أو حذف المنتجات نهائياً."
-              : "Add or edit products, toggle availability in one click, or permanently delete items."}
-          </p>
+              : "Add or edit products, toggle availability in one click, or permanently delete items."} />
         </div>
 
         <button
@@ -147,6 +142,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
           />
           <input
             type="search"
+            aria-label={isAdminRtl ? "بحث المنتجات" : "Search products"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
@@ -158,6 +154,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
           />
         </div>
         <select
+          aria-label={isAdminRtl ? "القسم" : "Department"}
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
           className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm text-[var(--fg)]"
@@ -176,7 +173,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
       {/* Products Table / Cards */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className={`w-full text-sm ${isAdminRtl ? "text-right" : "text-left"}`}>
+          <table className={`admin-responsive w-full text-sm ${isAdminRtl ? "text-right" : "text-left"}`}>
             <thead className="border-b border-[var(--border)] bg-[var(--bg)] text-xs text-[var(--fg-muted)]">
               <tr>
                 <th className="p-4">{isAdminRtl ? "المنتج" : "Product"}</th>
@@ -199,7 +196,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
               ) : (
                 filtered.map((product) => (
                   <tr key={product.id} className="hover:bg-[var(--bg)]/60 transition">
-                    <td className="p-4">
+                    <td data-label={isAdminRtl ? "المنتج" : "Product"} className="p-4">
                       <div className="flex items-center gap-3">
                         <img
                           src={product.images[0]?.url || "/api/media/seed/placeholder.jpg"}
@@ -223,7 +220,7 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                       </div>
                     </td>
 
-                    <td className="p-4 text-xs">
+                    <td data-label={isAdminRtl ? "القسم / النوع" : "Department / Type"} className="p-4 text-xs">
                       <div className="font-semibold text-[var(--fg)]">
                         {DEPARTMENT_TRANSLATIONS[product.department]?.[adminLocale]?.label ||
                           product.department}
@@ -231,12 +228,12 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
                       <div className="text-[var(--fg-muted)]">{product.categoryType}</div>
                     </td>
 
-                    <td className="p-4 font-bold text-[var(--fg)]">
+                    <td data-label={isAdminRtl ? "السعر" : "Price"} className="p-4 font-bold text-[var(--fg)]">
                       {product.price.toLocaleString(isAdminRtl ? "ar-EG" : "en-US")}{" "}
                       {getCurrencyLabel(adminLocale, storeConfig.currencyLabel)}
                     </td>
 
-                    <td className="p-4">
+                    <td data-label={isAdminRtl ? "المقاسات" : "Sizes"} className="p-4">
                       <div className="flex flex-wrap gap-1 max-w-44">
                         {product.sizes.map((s) => (
                           <span
@@ -317,52 +314,10 @@ export function ProductsManager({ initialProducts }: { initialProducts: ProductD
         />
       )}
 
-      {/* Hard Delete Confirmation Modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-extrabold">
-                {isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm Permanent Delete"}
-              </h3>
-            </div>
-            <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-              {isAdminRtl ? (
-                <>
-                  هل أنت متأكد من حذف المنتج{" "}
-                  <strong className="text-[var(--fg)]">&quot;{confirmDelete.title}&quot;</strong> نهائياً؟
-                  سيتم مسح المنتج وجميع ملفات صوره من الخادم ولا يمكن التراجع عن هذا الإجراء.
-                </>
-              ) : (
-                <>
-                  Are you sure you want to permanently delete{" "}
-                  <strong className="text-[var(--fg)]">&quot;{confirmDelete.title}&quot;</strong>?
-                  The product and all its images will be removed from storage and cannot be recovered.
-                </>
-              )}
-            </p>
-            <div className="flex justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold"
-              >
-                {isAdminRtl ? "إلغاء" : "Cancel"}
-              </button>
-              <button
-                type="button"
-                disabled={busyId === confirmDelete.id}
-                onClick={handleHardDelete}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
-              >
-                {busyId === confirmDelete.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isAdminRtl ? "حذف نهائي" : "Delete Forever"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal open={Boolean(confirmDelete)} title={isAdminRtl ? "تأكيد الحذف النهائي" : "Confirm permanent delete"}
+        description={isAdminRtl ? `سيتم حذف ${confirmDelete?.title} وصوره نهائياً.` : `Permanently delete ${confirmDelete?.title} and its images? This cannot be undone.`}
+        cancelLabel={isAdminRtl ? "إلغاء" : "Cancel"} confirmLabel={isAdminRtl ? "حذف نهائي" : "Delete permanently"}
+        loading={Boolean(confirmDelete && busyId === confirmDelete.id)} onCancel={() => setConfirmDelete(null)} onConfirm={() => void handleHardDelete()} />
     </div>
   );
 }

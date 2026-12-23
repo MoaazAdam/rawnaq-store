@@ -1,3 +1,4 @@
+import { PolicyArticle } from "@/components/store/PolicyArticle";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicStoreConfig } from "@/lib/config";
@@ -27,11 +28,9 @@ export default async function ReturnsPolicyPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <h1 className="text-3xl font-extrabold text-[var(--fg)]">
-          {isAr ? "سياسة الاستبدال والاسترجاع" : "Returns & Exchanges Policy"}
-        </h1>
-        <article className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-[var(--fg-muted)]">
+      <main className="page-wrap section-space flex-1">
+        <PolicyArticle locale={locale} path="returns" title={isAr ? "سياسة الاستبدال والاسترجاع" : "Returns & Exchanges Policy"}>
+        <div className="space-y-4">
           <h2 className="text-base font-bold text-[var(--fg)]">
             {isAr ? "مدة الاستبدال والاسترجاع: 14 يوماً" : "14-Day Return & Exchange Window"}
           </h2>
@@ -61,7 +60,8 @@ export default async function ReturnsPolicyPage() {
               {isAr ? "الانتقال إلى طلباتي" : "Go to My Orders"}
             </Link>
           </div>
-        </article>
+        </div>
+        </PolicyArticle>
       </main>
       <StoreFooter />
     </div>
