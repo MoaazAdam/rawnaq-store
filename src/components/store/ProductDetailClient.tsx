@@ -138,7 +138,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
           const step = (e.key === "ArrowRight") !== isRtl ? 1 : -1;
           setImgFailed(false); setActiveImageIdx(i => (i + step + images.length) % images.length);
         }}>
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="relative w-full overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--bg-subtle)]">
             {!imgFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -154,10 +154,10 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
                 fetchPriority="high"
                 decoding="async"
                 onError={() => setImgFailed(true)}
-                className="h-full w-full object-contain"
+                className="block h-auto w-full"
               />
             ) : (
-              <img src="/images/placeholder-product.svg" alt={localized.title} className="h-full w-full object-contain" />
+              <img src="/images/placeholder-product.svg" alt={localized.title} className="block h-auto w-full" />
             )}
 
             <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5">
@@ -180,7 +180,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             </div>
 
             {images.length > 0 && <button type="button" aria-label={c.zoom} onClick={() => setZoomOpen(true)} className="absolute bottom-3 end-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--fg)]"><Maximize2 size={18} /></button>}
-            {images.length > 1 && <p className="text-center text-sm text-[var(--fg-muted)]" aria-live="polite"><bdi>{activeImageIdx + 1} / {images.length}</bdi></p>}
+            {images.length > 1 && <p className="absolute bottom-3 inset-x-0 mx-auto w-fit rounded bg-[var(--bg)] px-2 text-center text-sm text-[var(--fg-muted)]" aria-live="polite"><bdi>{activeImageIdx + 1} / {images.length}</bdi></p>}
           <OverlayDialog open={zoomOpen} onClose={() => setZoomOpen(false)} title={localized.title} closeLabel={c.close} className="zoom-dialog">
             <img src={currentImage} alt={localized.title} className="max-h-[75dvh] w-full object-contain" />
           </OverlayDialog>
