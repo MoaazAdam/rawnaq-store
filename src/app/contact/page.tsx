@@ -68,7 +68,7 @@ export default async function ContactPage() {
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
-                  {isAr ? "محادثة واتساب" : "Chat on WhatsApp"} (<bdi dir="ltr">{cfg.whatsapp}</bdi>)
+                  {isAr ? "محادثة واتساب" : "Chat on WhatsApp"}
                 </span>
               </a>
             </div>
@@ -95,7 +95,7 @@ export default async function ContactPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition"
                   >
                     <Phone className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    <span dir="ltr">{branch.bookingPhone}</span>
+                    <span>{isAr ? "تواصل مع الفرع" : "Contact branch"}</span>
                   </a>
                   {branch.whatsappPhone && (
                     <a
@@ -108,9 +108,6 @@ export default async function ContactPage() {
                       <span>{isAr ? "واتساب" : "WhatsApp"}</span>
                     </a>
                   )}
-                  <span className="text-[11px] text-[var(--fg-muted)]">
-                    {isAr ? "رقم تجريبي للعرض" : "Demo placeholder number"}
-                  </span>
                 </div>
               </div>
             ))}

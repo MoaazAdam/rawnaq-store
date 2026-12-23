@@ -240,7 +240,7 @@ export default async function HomePage() {
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
-                  {t.whatsappContact} (<bdi dir="ltr">{storeConfig.whatsapp}</bdi>)
+                  {t.whatsappContact}
                 </span>
               </a>
               <Link
