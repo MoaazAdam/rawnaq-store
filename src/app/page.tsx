@@ -232,23 +232,23 @@ export default async function HomePage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <a
-                href={storeConfig.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 transition"
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white opacity-60"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
                   {t.whatsappContact}
                 </span>
-              </a>
-              <Link
-                href={localizePath("/contact", locale)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition"
+              </button>
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--fg)] opacity-60"
               >
                 <span>{isRtl ? "تواصل معنا والفروع" : "Contact & Branches"}</span>
-              </Link>
+              </button>
             </div>
           </div>
         </section>

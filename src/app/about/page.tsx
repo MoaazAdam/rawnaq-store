@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Award, HeartHandshake, ShieldCheck, MapPin, Clock, Phone } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getServerLocale } from "@/lib/i18n-server";
 import { getPublicStoreConfig } from "@/lib/config";
-import { buildAlternates, localizePath } from "@/lib/seo";
+import { buildAlternates } from "@/lib/seo";
 import { StoreHeader } from "@/components/layout/StoreHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 
@@ -103,12 +102,13 @@ export default async function AboutPage() {
                   : "Visit our nearest showroom or reserve online for free pickup."}
               </p>
             </div>
-            <Link
-              href={localizePath("/contact", locale)}
-              className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
+            <button
+              type="button"
+              disabled
+              className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-bold text-[var(--fg)] opacity-60"
             >
               {isAr ? "تواصل معنا" : "Contact Us"}
-            </Link>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -136,16 +136,13 @@ export default async function AboutPage() {
                   </p>
                   <p className="flex items-center gap-2">
                     <Phone className="w-4 h-4 text-[var(--accent)] shrink-0" />
-                    <a
-                      href={`tel:${branch.bookingPhone}`}
-                      dir="ltr"
-                      className="font-semibold text-[var(--fg)] hover:text-[var(--accent)]"
+                    <button
+                      type="button"
+                      disabled
+                      className="font-semibold text-[var(--fg)] opacity-60"
                     >
-                      {branch.bookingPhone}
-                    </a>
-                    <span className="text-[11px] rounded-full border border-[var(--border)] px-2 py-0.5">
-                      {isAr ? "رقم تجريبي للعرض" : "Demo placeholder number"}
-                    </span>
+                      {isAr ? "تواصل مع الفرع" : "Contact branch"}
+                    </button>
                   </p>
                 </div>
               </article>

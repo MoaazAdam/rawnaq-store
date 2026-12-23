@@ -23,8 +23,8 @@ export function StoreFooter() {
           <p className="display-font text-3xl">{t.brandShort}</p>
           <p className="max-w-sm text-sm text-[var(--fg-muted)]">{t.footerSummary}</p>
           <div className="flex flex-wrap gap-3 text-sm font-semibold text-[var(--accent)]">
-            <a href={cfg.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2"><MessageCircle size={17} />WhatsApp</a>
-            <a href={cfg.facebookUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2"><Facebook size={17} />{t.facebookPage}</a>
+            <button type="button" disabled className="inline-flex items-center gap-2 opacity-60"><MessageCircle size={17} />WhatsApp</button>
+            <button type="button" disabled className="inline-flex items-center gap-2 opacity-60"><Facebook size={17} />{t.facebookPage}</button>
           </div>
         </div>
         <div className="space-y-3">
@@ -37,7 +37,7 @@ export function StoreFooter() {
           <h2 className="text-lg">{isRtl ? "المتجر والسياسات" : "Store & Policies"}</h2>
           <ul className="space-y-2 text-sm text-[var(--fg-muted)]">
             <li><Link href={localizePath("/about", locale)}>{isRtl ? "من نحن" : "About us"}</Link></li>
-            <li><Link href={localizePath("/contact", locale)}>{isRtl ? "تواصل معنا والفروع" : "Contact & Branches"}</Link></li>
+            <li><button type="button" disabled className="opacity-60">{isRtl ? "تواصل معنا والفروع" : "Contact & Branches"}</button></li>
             <li><Link href={localizePath("/orders", locale)}>{isRtl ? "طلباتي" : "My Orders"}</Link></li>
             <li><Link href={localizePath("/checkout", locale)}>{t.checkout}</Link></li>
             {policies.map(([path, label]) => <li key={path}><Link href={localizePath(`/policies/${path}`, locale)}>{label}</Link></li>)}

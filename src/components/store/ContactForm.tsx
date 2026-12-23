@@ -153,7 +153,7 @@ export function ContactForm() {
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled
         className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 transition disabled:opacity-50"
       >
         <Send className="w-4 h-4" />
