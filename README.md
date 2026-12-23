@@ -17,7 +17,7 @@ The storefront uses a warm ivory palette, a three image editorial Hero on deskto
 
 | Storefront | Catalog | Product Details |
 | :---: | :---: | :---: |
-| ![Storefront Desktop](docs/screenshots/storefront-desktop.png) | ![Catalog Desktop](docs/screenshots/catalog-desktop.png) | ![Product Details Desktop](docs/screenshots/product-detail-desktop.png) |
+| ![Storefront Desktop](docs/screenshots/storefront-home-desktop.png) | ![Catalog Desktop](docs/screenshots/catalog-desktop.png) | ![Product Details Desktop](docs/screenshots/product-detail-desktop.png) |
 
 ### Admin View
 
@@ -29,7 +29,7 @@ The storefront uses a warm ivory palette, a three image editorial Hero on deskto
 
 | Storefront | Catalog | Product Details |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/storefront-mobile.png" alt="Storefront Mobile" width="220" /> | <img src="docs/screenshots/catalog-mobile.png" alt="Catalog Mobile" width="220" /> | <img src="docs/screenshots/product-detail-mobile.png" alt="Product Details Mobile" width="220" /> |
+| <img src="docs/screenshots/storefront-home-mobile.png" alt="Storefront Mobile" width="220" /> | <img src="docs/screenshots/catalog-mobile.png" alt="Catalog Mobile" width="220" /> | <img src="docs/screenshots/product-detail-mobile.png" alt="Product Details Mobile" width="220" /> |
 
 ---
 
